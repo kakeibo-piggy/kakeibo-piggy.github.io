@@ -10,6 +10,7 @@ import { loadPiggyBankRecords } from '../piggybank.js';
 import { loadAllocations } from '../allocations.js';
 import { loadCategories } from '../categories.js';
 import { loadCards } from '../cards.js';
+import { cardPaymentsRoute } from './cardPayments.js';
 import {
   monthSummary, yearSummary, countedMonths, savingBalance, piggyBankBalance, cardUsage, cardPaymentsIn, cardPayments, cardRuleText,
   moneyCategoryTotals, savingCategoryTotals, percentText, toDate, dayTitle, fullDayTitle,
@@ -307,6 +308,13 @@ function renderYear(onSelectMonth) {
   return container;
 }
 
+// 引き落とし済みかどうかの文字
+function statusText(payment) {
+  if (payment.pendingAmount === 0) return '・引き落とし済み';
+  if (payment.pendingAmount < payment.amount) return '・一部引き落とし済み';
+  return '';
+}
+
 // カード（その月の利用額と、その月の引き落とし予定）
 function cardSection(month, data) {
   const usage = cardUsage(data.moneyRecords, data.cards, month);
@@ -330,14 +338,14 @@ function cardSection(month, data) {
               h('span', { class: 'name' },
                 h('span', {},
                   h('span', { class: 'block', text: p.cardName }),
-                  h('span', { class: 'subtitle block', text: `${dayTitle(p.date)}引き落とし` }))),
+                  h('span', { class: 'subtitle block', text: `${dayTitle(p.date)}引き落とし${statusText(p)}` }))),
               amountText(p.amount, { color: 'expense', className: 'normal' })))),
         ],
       h('a', { class: 'row', href: '#home/cards' },
         h('span', { class: 'row-icon' }, icon('calendar')),
-        h('span', { class: 'grow', text: 'カードの引き落とし予定を見る' }),
+        h('span', { class: 'grow', text: 'カードの引き落としを見る・済みにする' }),
         icon('chevron'))),
-    h('p', { class: 'section-note', text: '引き落とし予定は表示するだけです。カードで買ったお金は、買った日の月の支出に入っています。' }),
+    h('p', { class: 'section-note', text: 'カードで買ったお金は、買った日の月の支出に入っています。引き落とされたときに、もう一度支出に入ることはありません。' }),
   ];
 }
 
@@ -393,54 +401,3 @@ function breakdownSection(title, totals, color) {
   ];
 }
 
-// ---------- カードの引き落とし予定 ----------
-
-function cardPaymentsRoute() {
-  const container = h('div', { class: 'adaptive' });
-  (async () => {
-    const [moneyRecords, cards] = await Promise.all([loadMoneyRecords(), loadCards()]);
-    const payments = cardPayments(moneyRecords, cards);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    // 削除していないカード＋削除したけれど記録があるカード
-    const cardsToShow = cards
-      .filter((card) => !card.isArchived || payments.some((p) => p.cardID === card.id))
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-
-    const paymentRow = (p, muted) => h('div', { class: muted ? 'row muted-row' : 'row' },
-      h('div', { class: 'amount-row grow' },
-        h('span', { class: 'name' },
-          h('span', {},
-            h('span', { class: 'title block', text: fullDayTitle(p.date) }),
-            h('span', { class: 'subtitle block', text: `${p.recordCount}件の買い物` }))),
-        amountText(p.amount, { color: muted ? 'muted' : 'expense', className: 'normal' })));
-
-    setChildren(container,
-      h('div', { class: 'group' }, h('div', { class: 'row' },
-        infoText('引き落とし予定は、表示するだけです。お金は、買った日の月の支出に入っています。'))),
-      cardsToShow.length === 0
-        ? h('div', { class: 'group mt' },
-          h('p', { class: 'empty', text: 'カードがまだありません。「設定」タブの「カード管理」で登録してください。' }))
-        : null,
-      cardsToShow.map((card) => {
-        const list = payments.filter((p) => p.cardID === card.id);
-        const upcoming = list.filter((p) => p.date >= today);
-        const past = list.filter((p) => p.date < today).reverse();
-        return [
-          h('div', { class: 'section-head' },
-            h('span', { class: 'block', text: card.isArchived ? `${card.name}（削除済み）` : card.name }),
-            h('span', { class: 'block rule', text: cardRuleText(card) })),
-          h('div', { class: 'group' },
-            list.length === 0 ? h('p', { class: 'empty', text: 'まだ記録がありません。' }) : null,
-            upcoming.length > 0
-              ? [h('div', { class: 'row list-label', text: 'これからの引き落とし予定' }), upcoming.map((p) => paymentRow(p, false))]
-              : null,
-            past.length > 0
-              ? [h('div', { class: 'row list-label', text: '過去の引き落とし' }), past.map((p) => paymentRow(p, true))]
-              : null),
-        ];
-      }),
-    );
-  })();
-  return { title: 'カードの引き落とし予定', back: '#home', view: container };
-}

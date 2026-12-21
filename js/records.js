@@ -20,6 +20,8 @@ export async function saveMoneyRecord(existing, fields) {
   const record = existing
     ? { ...existing, ...fields, updatedAt: now }
     : { id: newID(), ...fields, createdAt: now, updatedAt: now };
+  // undefined にした項目は、消します（引き落とし予定日・引き落とされた日など）
+  for (const key of Object.keys(record)) if (record[key] === undefined) delete record[key];
   await put('moneyRecords', record);
   return record;
 }

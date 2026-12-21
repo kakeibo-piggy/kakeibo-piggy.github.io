@@ -191,7 +191,7 @@ export function balanceLineChart(points, color, title) {
 // ---------- 円グラフ（ドーナツの形） ----------
 // slices：[{ id, name, amount, color }]（color は 'cat1'〜'cat8'・'other'）
 // 切れを押すと、まん中にその名前と金額と割合が出ます。もう一度押すと、もとにもどります。
-export function pieChart({ slices, title, percent }) {
+export function pieChart({ slices, title, percent, totalLabel = '支出の合計', hint = 'グラフを押すと、そのカテゴリーの金額が真ん中に出ます。' }) {
   const total = slices.reduce((t, s) => t + s.amount, 0);
   const size = 240;
   const outer = size / 2 - 4;
@@ -239,7 +239,7 @@ export function pieChart({ slices, title, percent }) {
     selected = index;
     paths.forEach((p, i) => p.classList.toggle('dimmed', index !== null && i !== index));
     if (index === null) {
-      centerLabel.textContent = '支出の合計';
+      centerLabel.textContent = totalLabel;
       centerAmount.textContent = yen(total);
       centerPercent.textContent = '';
     } else {
@@ -271,7 +271,7 @@ export function pieChart({ slices, title, percent }) {
   return h('div', { class: 'pie-chart' },
     h('div', { class: 'pie-wrap' }, svg, center),
     list,
-    h('p', { class: 'chart-readout', text: 'グラフを押すと、そのカテゴリーの金額が真ん中に出ます。' }));
+    h('p', { class: 'chart-readout', text: hint }));
 }
 
 // ---------- 棒グラフ ----------
@@ -407,4 +407,101 @@ export function barChart({ groups, series, title, showValues, axisLabel = (g) =>
 
   if (!showValues) readoutEl.textContent = defaultText;
   return h('div', {}, legend, box, showValues ? null : readoutEl, table);
+}
+
+// ---------- 増減の棒グラフ（増えたら青で上へ、減ったら赤で下へ） ----------
+// items：[{ label: '3月', axis: '3', value: 20000 または null }, ...]（null は「比べられない」で、棒を出しません）
+export function changeBarChart({ items, title, height = 220, signed }) {
+  const box = h('div', { class: 'chart' });
+  const readoutEl = h('p', { class: 'chart-readout', 'aria-live': 'polite' });
+  const defaultText = '青は増えた額、赤は減った額です。グラフを指でなぞると、金額が出ます。';
+  readoutEl.textContent = defaultText;
+
+  const table = h('table', { class: 'visually-hidden' },
+    h('caption', { text: title }),
+    h('tbody', {}, items.map((it) => h('tr', {}, h('th', { text: it.label }), h('td', { text: it.value === null ? '比べられません' : signed(it.value) })))));
+
+  let selected = null;
+
+  whenSized(box, (width) => {
+    const values = items.filter((it) => it.value !== null).map((it) => it.value);
+    const scale = niceScale(values);
+    const labelWidth = Math.max(...scale.ticks.map((t) => shortYen(t).length)) * 8 + 10;
+    const m = { top: 10, right: labelWidth, bottom: 26, left: 4 };
+    const plotW = Math.max(width - m.left - m.right, 50);
+    const plotH = height - m.top - m.bottom;
+    const yPos = (v) => m.top + plotH - ((v - scale.min) / (scale.max - scale.min)) * plotH;
+    const band = plotW / Math.max(items.length, 1);
+    const barW = Math.max(Math.min(28, band * 0.7), 2);
+
+    const svg = svgEl('svg', {
+      width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': title, tabindex: 0, class: 'chart-svg',
+    });
+
+    for (const t of scale.ticks) {
+      const y = yPos(t);
+      svg.append(svgEl('line', { x1: m.left, x2: m.left + plotW, y1: y, y2: y, class: t === 0 ? 'axis-line' : 'grid-line' }));
+      const label = svgEl('text', { x: m.left + plotW + 6, y: y + 4 });
+      label.textContent = shortYen(t);
+      svg.append(label);
+    }
+
+    const groupEls = items.map((it, i) => {
+      const el = svgEl('g', { class: 'bar-group' });
+      if (it.value !== null && it.value !== 0) {
+        const x = m.left + i * band + (band - barW) / 2;
+        const y0 = yPos(0);
+        const y1 = yPos(it.value);
+        const top = Math.min(y0, y1);
+        const hgt = Math.abs(y0 - y1);
+        const r = Math.min(4, barW / 2, hgt);
+        // 0 から遠いほうの角だけを丸くした棒
+        const d = it.value > 0
+          ? `M${x},${y0} L${x},${top + r} Q${x},${top} ${x + r},${top} L${x + barW - r},${top} Q${x + barW},${top} ${x + barW},${top + r} L${x + barW},${y0} Z`
+          : `M${x},${y0} L${x},${y1 - r} Q${x},${y1} ${x + r},${y1} L${x + barW - r},${y1} Q${x + barW},${y1} ${x + barW},${y1 - r} L${x + barW},${y0} Z`;
+        el.append(svgEl('path', { d, class: it.value < 0 ? 'f-expense' : 'f-income' }));
+      }
+      const xl = svgEl('text', { x: m.left + i * band + band / 2, y: height - 6, 'text-anchor': 'middle' });
+      xl.textContent = it.axis;
+      el.append(xl);
+      svg.append(el);
+      return el;
+    });
+
+    const highlight = (index) => {
+      groupEls.forEach((el, i) => el.classList.toggle('dimmed', index !== null && i !== index));
+      if (index === null) {
+        readoutEl.textContent = defaultText;
+      } else {
+        const it = items[index];
+        readoutEl.textContent = it.value === null ? `${it.label}：前と比べられません` : `${it.label}：${signed(it.value)}`;
+      }
+    };
+    const pick = (clientX) => {
+      const rect = svg.getBoundingClientRect();
+      const i = Math.floor((clientX - rect.left - m.left) / band);
+      return Math.min(Math.max(i, 0), items.length - 1);
+    };
+    svg.addEventListener('pointerdown', (e) => { selected = pick(e.clientX); highlight(selected); });
+    svg.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' || e.buttons) { selected = pick(e.clientX); highlight(selected); }
+    });
+    svg.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse') { selected = null; highlight(null); }
+    });
+    svg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (selected === null) selected = e.key === 'ArrowRight' ? 0 : items.length - 1;
+        else selected = Math.min(Math.max(selected + (e.key === 'ArrowRight' ? 1 : -1), 0), items.length - 1);
+        highlight(selected);
+      }
+    });
+    svg.addEventListener('blur', () => { selected = null; highlight(null); });
+
+    box.replaceChildren(svg);
+    highlight(selected !== null && selected < items.length ? selected : null);
+  });
+
+  return h('div', {}, box, readoutEl, table);
 }

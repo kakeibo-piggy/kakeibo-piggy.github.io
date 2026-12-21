@@ -187,9 +187,28 @@ export function paymentDate(purchaseDate, card) {
   return new Date(paymentMonth.year, paymentMonth.month - 1, actualDay(card.paymentDay, paymentMonth));
 }
 
+// 買い物1件の引き落とし予定日（手で変えていればその日、変えていなければカードのルールで決めます）
+export function scheduledPaymentDate(record, card) {
+  if (record.scheduledPaymentDate) {
+    const d = toDate(record.scheduledPaymentDate);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  return paymentDate(record.date, card);
+}
+
 // カードで払った支出の記録
-function cardExpenses(records) {
+export function cardExpenses(records) {
   return records.filter((r) => r.kind === 'expense' && r.paymentMethod === 'card' && r.cardID);
+}
+
+// まだ引き落とされていない（引き落とし待ちの）カードの支出
+export function pendingCardExpenses(records) {
+  return cardExpenses(records).filter((r) => !r.withdrawnAt);
+}
+
+// 引き落とし待ちの合計（cardIDs を指定すると、そのカードだけ）
+export function pendingAmount(records, cardIDs = null) {
+  return pendingCardExpenses(records).reduce((total, r) => (cardIDs && !cardIDs.has(r.cardID) ? total : total + r.amount), 0);
 }
 
 // カード名（名前を変えていれば新しい名前）
@@ -207,11 +226,12 @@ export function cardPayments(records, cards) {
   for (const record of cardExpenses(records)) {
     const card = cards.find((c) => c.id === record.cardID);
     if (!card) continue;
-    const date = paymentDate(record.date, card);
+    const date = scheduledPaymentDate(record, card);
     const key = `${card.id}-${date.getTime()}`;
-    const payment = payments.get(key) || { id: key, cardID: card.id, cardName: card.name, date, amount: 0, recordCount: 0 };
+    const payment = payments.get(key) || { id: key, cardID: card.id, cardName: card.name, date, amount: 0, recordCount: 0, pendingAmount: 0 };
     payment.amount += record.amount;
     payment.recordCount += 1;
+    if (!record.withdrawnAt) payment.pendingAmount += record.amount;
     payments.set(key, payment);
   }
   return [...payments.values()].sort((a, b) => (a.date - b.date) || a.cardName.localeCompare(b.cardName, 'ja'));

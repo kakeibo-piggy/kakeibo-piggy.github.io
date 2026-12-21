@@ -761,6 +761,7 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
   .record-row .amount { flex-basis: 100%; padding-left: 1.5rem; }
   .amount-row { flex-wrap: wrap; }
   .amount-row .amount { flex-basis: 100%; }
+  .amount-row .month-values { flex-basis: 100%; text-align: left; }
 }
 
 /* ---------- 画面の下に固定するボタン（＋記録する など） ---------- */
@@ -1169,3 +1170,86 @@ button.row.row-button { font-size: min(1.2rem, 30px); }
 .policy p { margin: 0 0 0.7rem; }
 .policy a { color: var(--accent); overflow-wrap: anywhere; }
 .policy .policy-date { margin-top: 2rem; color: var(--text-2); text-align: right; }
+
+/* ---------- 資産 ---------- */
+.hero .hero-sub { margin-top: 0.35rem; font-size: 1rem; font-weight: 600; }
+.hero .hero-sub .amount { display: inline; font-size: inherit; font-weight: inherit; white-space: nowrap; }
+.amount-row .name.stack { flex-direction: column; align-items: flex-start; gap: 0; }
+.amount-row .name.bold { font-weight: 700; }
+.amount-row .month-values { text-align: right; }
+.amount-row .month-values .block.small { font-size: 0.85rem; margin-top: 0.1rem; }
+.amount-row .month-values .amount.small { font-size: inherit; font-weight: 600; }
+/* 長い名前のボタンは、入りきらないときに折り返します */
+.action-bar .btn.wrap { white-space: normal; min-width: 0; }
+/* 「積立｜貯金箱｜資産」の切り替えは、大きい文字でも1行に収めます */
+.top-segment .segmented button { font-size: min(1rem, 22px); white-space: nowrap; padding-left: 0.2rem; padding-right: 0.2rem; }
+@container (max-width: 19em) {
+  .amount-row .month-values { text-align: left; }
+}
+.hero .hero-sub.small { font-size: 0.9rem; }
+.info-value { text-align: right; overflow-wrap: anywhere; }
+.info-name { flex: none; white-space: nowrap; margin-right: 1rem; }
+.info-value { flex: 1; min-width: 0; }
+.sheet-body .group + .field-label, .sheet-body .btn + .field-label, .sheet-body .section-note + .field-label { margin-top: 1.4rem; }
+.amount.strike { text-decoration: line-through; }
+
+/* ---------- 背景の色（「設定」→「背景の色」） ----------
+   明るい画面のときだけ、画面の地の色を変えます。白い四角は白のままです。
+   暗い画面（ダークモード）のときは、いつもの暗い色のままです。 */
+@media (prefers-color-scheme: light) {
+  :root[data-bg="white"]  { --bg: #ffffff; }
+  :root[data-bg="kinari"] { --bg: #f6f1e4; }
+  :root[data-bg="green"]  { --bg: #e7f3e4; }
+  :root[data-bg="blue"]   { --bg: #e4eef9; }
+  :root[data-bg="pink"]   { --bg: #fbe8ee; }
+  :root[data-bg="orange"] { --bg: #fceedd; }
+  /* 白のときは、白い四角が見分けられるように細い線で囲みます */
+  :root[data-bg="white"] .group,
+  :root[data-bg="white"] .hero { box-shadow: 0 0 0 1px var(--line); }
+}
+
+/* 色を選ぶ画面の見本の丸 */
+.theme-swatch {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1px solid #8e8e93;
+}
+.theme-swatch-standard { background: #f2f2f7; }
+.theme-swatch-white    { background: #ffffff; }
+.theme-swatch-kinari   { background: #f6f1e4; }
+.theme-swatch-green    { background: #e7f3e4; }
+.theme-swatch-blue     { background: #e4eef9; }
+.theme-swatch-pink     { background: #fbe8ee; }
+.theme-swatch-orange   { background: #fceedd; }
+.theme-row {
+  width: 100%;
+  background: none;
+  border-left: 0; border-right: 0; border-top: 0;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.theme-row .icon { color: var(--accent); }
+
+/* ---------- 「貯める」タブの上の切り替え：すき間のある3つのボタン ---------- */
+.top-segment.split .segmented {
+  gap: 0.6rem;
+  padding: 0;
+  background: none;
+}
+.top-segment.split .segmented button {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 2.75rem;
+}
+.top-segment.split .segmented button[aria-checked="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  box-shadow: none;
+}

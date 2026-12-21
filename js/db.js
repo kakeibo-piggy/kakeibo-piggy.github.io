@@ -8,10 +8,11 @@
 // upgrade の中で古いデータを新しい形に直します。データは消しません。
 
 const DB_NAME = 'kakeibo';
-const DB_VERSION = 1;
+const DB_VERSION = 3;
 
 // 記録を入れる入れ物の名前
-export const STORES = ['categories', 'cards', 'moneyRecords', 'savingRecords', 'piggyBankRecords', 'allocations'];
+export const STORES = ['categories', 'cards', 'moneyRecords', 'savingRecords', 'piggyBankRecords', 'allocations',
+  'assets', 'assetRecords', 'recurringTransfers', 'transferRecords'];
 const SETTINGS = 'settings';
 
 let dbPromise = null;
@@ -31,11 +32,21 @@ export function openDatabase() {
       // バージョン1：最初の形
       if (event.oldVersion < 1) {
         db.createObjectStore(SETTINGS, { keyPath: 'key' });
-        for (const name of STORES) {
+        for (const name of ['categories', 'cards', 'moneyRecords', 'savingRecords', 'piggyBankRecords', 'allocations']) {
           db.createObjectStore(name, { keyPath: 'id' });
         }
       }
-      // 将来：if (event.oldVersion < 2) { ... } のように足していきます
+      // バージョン2：資産と、資産の記録を追加（今までのデータはそのまま残ります）
+      if (event.oldVersion < 2) {
+        db.createObjectStore('assets', { keyPath: 'id' });
+        db.createObjectStore('assetRecords', { keyPath: 'id' });
+      }
+      // バージョン3：定期の引き落とし（NISAの積立など）を追加（今までのデータはそのまま残ります）
+      if (event.oldVersion < 3) {
+        db.createObjectStore('recurringTransfers', { keyPath: 'id' });
+        db.createObjectStore('transferRecords', { keyPath: 'id' });
+      }
+      // 将来：if (event.oldVersion < 4) { ... } のように足していきます
     };
 
     request.onsuccess = () => {

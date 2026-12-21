@@ -13,6 +13,10 @@ import { saveRoute } from './views/save.js';
 import { homeRoute } from './views/home.js';
 import { chartsRoute } from './views/charts.js';
 import { state } from './state.js';
+import { applyBackgroundTheme } from './theme.js';
+
+// 選んである背景の色を、最初に付けておきます
+applyBackgroundTheme();
 
 // まだ作っていないタブの仮の画面
 const comingSoon = (title) => () => ({ title, view: renderComingSoon(title) });

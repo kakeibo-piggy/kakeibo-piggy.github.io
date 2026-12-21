@@ -5,10 +5,10 @@ import { digitsOnly } from '../money.js';
 
 // 金額の入力欄：入った文字を数字だけにします。
 // 日本語入力で「変換中」のときは何もせず、文字が確定してから直します（文字が重ならないように）。
-export function onNumberInput(input, onChange) {
+export function onNumberInput(input, onChange, maxLength = 9) {
   let composing = false;
   const apply = () => {
-    const cleaned = digitsOnly(input.value);
+    const cleaned = digitsOnly(input.value, maxLength);
     if (cleaned !== input.value) input.value = cleaned;
     onChange(cleaned);
   };
@@ -21,9 +21,9 @@ export function onNumberInput(input, onChange) {
 }
 
 // 「［　　　0］円」の金額の入力欄
-export function amountInput(id, value, onChange, { big = false, label = null } = {}) {
+export function amountInput(id, value, onChange, { big = false, label = null, maxLength = 9 } = {}) {
   const input = h('input', { type: 'text', id, inputmode: 'numeric', autocomplete: 'off', placeholder: '0', value });
-  onNumberInput(input, onChange);
+  onNumberInput(input, onChange, maxLength);
   return h('div', { class: big ? 'amount-field big' : 'amount-field' },
     label ? h('span', { class: 'line-label', text: label }) : null,
     input,

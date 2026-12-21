@@ -334,13 +334,21 @@ function buildForm(body, close, { record, defaultDate, categories, cards }) {
         }
       }
 
-      // 引き落とし予定
+      // 引き落とし予定（引き落とし済みのときは、その日）
       if (live.cardNote) {
         const card = cardOptions().find((c) => c.id === s.cardID);
         const d = chosenDate();
-        live.cardNote.textContent = card && d
-          ? `引き落とし予定：${fullDateText(paymentDate(d, card))}（${cardRuleText(card)}）\n支出は、買った日の月に入ります。`
-          : '';
+        let text = '';
+        if (card && d) {
+          if (keepsPaymentStatus() && record.withdrawnAt) {
+            text = `引き落とし済み：${fullDateText(record.withdrawnAt)}\n支出は、買った日の月に入ります。`;
+          } else if (keepsPaymentStatus() && record.scheduledPaymentDate) {
+            text = `引き落とし予定：${fullDateText(record.scheduledPaymentDate)}（日付を変更しています）\n支出は、買った日の月に入ります。`;
+          } else {
+            text = `引き落とし予定：${fullDateText(paymentDate(d, card))}（${cardRuleText(card)}）\n支出は、買った日の月に入ります。`;
+          }
+        }
+        live.cardNote.textContent = text;
       }
     }
 
@@ -356,6 +364,14 @@ function buildForm(body, close, { record, defaultDate, categories, cards }) {
       }
       live.saveNote.textContent = note;
     }
+  }
+
+  // 支払い方法・カード・買った日を変えていないか（変えたときは、引き落とし予定日をカードのルールにもどします）
+  function keepsPaymentStatus() {
+    if (!record) return false;
+    const d = chosenDate();
+    return s.kind === 'expense' && s.paymentMethod === 'card' && record.paymentMethod === 'card'
+      && record.cardID === s.cardID && d !== null && isSameDay(record.date, d);
   }
 
   async function save() {
@@ -380,6 +396,10 @@ function buildForm(body, close, { record, defaultDate, categories, cards }) {
         paymentMethod: useCard ? 'card' : 'cash',
         cardID: useCard ? card.id : null,
         cardName: useCard ? card.name : '',
+        // カードや買った日を変えたときは、手で変えた引き落とし予定日を消します。
+        // カード払いでなくなったときは、引き落とし済みの日付も消します。
+        ...(record && !keepsPaymentStatus() ? { scheduledPaymentDate: undefined } : {}),
+        ...(record && !useCard ? { withdrawnAt: undefined } : {}),
       });
       close(true);
     } catch (error) {
@@ -390,7 +410,9 @@ function buildForm(body, close, { record, defaultDate, categories, cards }) {
   async function confirmDelete() {
     const ok = await showAlert({
       title: 'この記録を削除しますか？',
-      message: '削除した記録は元にもどせません。',
+      message: record.withdrawnAt
+        ? '削除した記録は元にもどせません。この買い物は引き落とし済みです。削除すると、口座の残高の計算からも外れます。'
+        : '削除した記録は元にもどせません。',
       buttons: [{ label: 'キャンセル', value: false }, { label: '削除', value: true, style: 'danger' }],
     });
     if (!ok) return;

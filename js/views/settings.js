@@ -4,6 +4,7 @@ import { h, icon, infoText } from '../dom.js';
 import { renderCategoryManagement } from './categories.js';
 import { renderBackup } from './backup.js';
 import { renderCardManagement } from './cards.js';
+import { BACKGROUND_THEMES, currentBackgroundTheme, setBackgroundTheme } from '../theme.js';
 
 // path：アドレスの「#settings/categories」の「categories」の部分
 export function settingsRoute(path) {
@@ -12,6 +13,8 @@ export function settingsRoute(path) {
       return { title: 'カテゴリー管理', back: '#settings', view: renderCategoryManagement() };
     case 'cards':
       return { title: 'カード管理', back: '#settings', view: renderCardManagement() };
+    case 'background':
+      return { title: '背景の色', back: '#settings', view: renderBackgroundThemes() };
     case 'backup':
       return { title: 'バックアップと復元', back: '#settings', view: renderBackup() };
     default:
@@ -35,6 +38,9 @@ function renderSettings() {
     h('div', { class: 'group mt' },
       linkRow('#settings/backup', 'drive', 'バックアップと復元'),
     ),
+    h('div', { class: 'group mt' },
+      linkRow('#settings/background', 'palette', '背景の色'),
+    ),
     h('h2', { class: 'section-title', text: 'このアプリについて' }),
     h('div', { class: 'group' },
       h('div', { class: 'row' },
@@ -43,5 +49,27 @@ function renderSettings() {
         h('span', { class: 'grow', text: 'プライバシーポリシー' }),
         icon('chevron')),
     ),
+  );
+}
+
+// 「背景の色」を選ぶ画面
+function renderBackgroundThemes() {
+  const list = h('div', { class: 'group' });
+  const draw = () => {
+    const selected = currentBackgroundTheme().id;
+    list.replaceChildren(...BACKGROUND_THEMES.map((theme) => h('button', {
+      type: 'button',
+      class: 'row theme-row',
+      'aria-pressed': String(theme.id === selected),
+      onclick: () => { setBackgroundTheme(theme.id); draw(); },
+    },
+    h('span', { class: `theme-swatch theme-swatch-${theme.id}`, 'aria-hidden': 'true' }),
+    h('span', { class: 'grow title', text: theme.name }),
+    theme.id === selected ? icon('check', '選択中') : null)));
+  };
+  draw();
+  return h('div', {},
+    list,
+    h('p', { class: 'section-note', text: '選ぶと、すぐに画面の色が変わります。記録や金額がのっている白い四角は、白のままです。暗い画面（ダークモード）のときは、いつもの暗い色になります。' }),
   );
 }
