@@ -3,7 +3,7 @@
 // ・ふだんは新しいファイルを取りに行き、取れなかったときだけ、しまっておいたファイルを使います
 // ・ファイルを足したり名前を変えたりしたときは、VERSION の数字を上げてください
 
-const VERSION = 'kakeibo-v2';
+const VERSION = 'kakeibo-v3';
 
 const FILES = [
   './',

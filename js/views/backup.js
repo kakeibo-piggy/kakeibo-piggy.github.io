@@ -33,11 +33,24 @@ function download(text, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
+// 保存場所の説明の1行
+function placeRow(title, text) {
+  return h('div', { class: 'row' }, h('div', { class: 'grow stack' },
+    h('span', { class: 'block strong-text', text: title }),
+    h('span', { class: 'block small-text', text })));
+}
+
 export function renderBackup() {
   const container = h('div');
 
   // ファイルを選ぶための部品（見えないところに置いて、ボタンから開きます）
-  const fileInput = h('input', { type: 'file', accept: '.json,application/json', class: 'visually-hidden', 'aria-hidden': 'true', tabindex: -1 });
+  // Androidでは、選べるファイルの種類をしぼると、バックアップのファイルがうすく表示されて選べないことがあります。
+  // そのためAndroidでは種類をしぼらず、選んだあとに中身を確かめます（家計簿のバックアップでなければ、読み込みません）。
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const fileInput = h('input', {
+    type: 'file', accept: isAndroid ? null : '.json,application/json',
+    class: 'visually-hidden', 'aria-hidden': 'true', tabindex: -1,
+  });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files && fileInput.files[0];
     fileInput.value = '';
@@ -53,16 +66,39 @@ export function renderBackup() {
   });
 
   async function startBackup() {
+    const now = new Date();
+    const fileName = backupFileName(now);
+
+    // WindowsやMacの Chrome・Edge では、保存する場所を選ぶ画面を出します。
+    // （ボタンを押してすぐに出す必要があるので、データを読む前に出します）
+    let handle = null;
+    if (typeof window.showSaveFilePicker === 'function') {
+      try {
+        handle = await window.showSaveFilePicker({
+          suggestedName: fileName,
+          types: [{ description: '家計簿のバックアップ', accept: { 'application/json': ['.json'] } }],
+        });
+      } catch (error) {
+        // 「キャンセル」を押したときは、何もしません
+        if (error && error.name === 'AbortError') return;
+        handle = null;   // そのほかの理由で使えないときは、ふつうのダウンロードにします
+      }
+    }
+
     try {
-      const now = new Date();
       const text = encodeBackup(makeBackup(await loadEverything(), now));
-      const fileName = backupFileName(now);
-      download(text, fileName);
+      let message;
+      if (handle) {
+        const writable = await handle.createWritable();
+        await writable.write(new Blob([text], { type: 'application/json' }));
+        await writable.close();
+        message = `「${handle.name}」というファイルを、選んだ場所に保存しました。`;
+      } else {
+        download(text, fileName);
+        message = `「${fileName}」というファイルを、ダウンロードの場所に保存しました。`;
+      }
       localStorage.setItem(LAST_BACKUP_KEY, now.toISOString());
-      await showAlert({
-        title: 'バックアップを作りました',
-        message: `「${fileName}」というファイルを、ダウンロードの場所に保存しました。`,
-      });
+      await showAlert({ title: 'バックアップを作りました', message });
       refresh();
     } catch (error) {
       await showAlert({ title: 'バックアップを作れませんでした', message: String(error.message || error) });
@@ -126,12 +162,14 @@ export function renderBackup() {
 
       h('h2', { class: 'section-title', text: '保存場所' }),
       h('div', { class: 'group' },
-        h('div', { class: 'row' }, h('div', { class: 'grow stack' },
-          h('span', { class: 'block strong-text', text: 'パソコン（Mac）' }),
-          h('span', { class: 'block small-text', text: '「ダウンロード」フォルダに保存されます。インターネットには送られません。ただし、パソコンが壊れると、バックアップも一緒になくなります。USBメモリなどにも写しておくと安心です。' }))),
-        h('div', { class: 'row' }, h('div', { class: 'grow stack' },
-          h('span', { class: 'block strong-text', text: 'iPhone・iPad' }),
-          h('span', { class: 'block small-text', text: '「ファイル」アプリの「ダウンロード」に保存されます。最初は iCloud Drive の中に保存されるため、家計簿のデータがインターネットを通って Apple のサーバーに送られます。iPhoneの中だけにしたいときは、「設定」→「アプリ」→「Safari」→「ダウンロード」で「iPhone内」を選んでください。' })))),
+        placeRow('パソコン（Windows）',
+          'ふつうは「ダウンロード」フォルダに保存されます。Chrome や Edge では、保存する場所を選ぶ画面が出るので、USBメモリなどにも直接保存できます。「ダウンロード」や「ドキュメント」を OneDrive で同期しているときは、家計簿のデータがインターネットを通って Microsoft のサーバーに送られます。'),
+        placeRow('パソコン（Mac）',
+          'Safari では「ダウンロード」フォルダに保存されます。Chrome や Edge では、保存する場所を選ぶ画面が出ます。パソコンの中に保存したときは、インターネットには送られません。ただし、パソコンが壊れると、バックアップも一緒になくなります。USBメモリなどにも写しておくと安心です。'),
+        placeRow('iPhone・iPad',
+          '「ファイル」アプリの「ダウンロード」に保存されます。最初は iCloud Drive の中に保存されるため、家計簿のデータがインターネットを通って Apple のサーバーに送られます。iPhoneの中だけにしたいときは、「設定」→「アプリ」→「Safari」→「ダウンロード」で「iPhone内」を選んでください。'),
+        placeRow('Androidスマホ',
+          '「ファイル」アプリ（Files）の「ダウンロード」（Download）に保存されます。スマホの中に保存したときは、インターネットには送られません。Google ドライブに写したときは、家計簿のデータがインターネットを通って Google のサーバーに送られます。')),
       h('p', { class: 'section-note', text: 'この家計簿が勝手にインターネットへ送ることはありません。' }),
 
       h('h2', { class: 'section-title', text: '復元' }),
