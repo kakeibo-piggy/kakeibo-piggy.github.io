@@ -1,0 +1,1164 @@
+/* =========================================================
+   家計簿 Web版 の見た目
+   iPhone版と同じ色・同じ雰囲気にしています。
+   文字の大きさは rem（基準の文字の大きさの何倍か）で決めているので、
+   iPhoneの「文字の大きさ」の設定に合わせて大きくなります。
+   ========================================================= */
+
+/* ---------- 色（明るい画面） ---------- */
+:root {
+  --bg: #f2f2f7;             /* 画面の背景 */
+  --card: #ffffff;           /* 白い四角の背景 */
+  --text: #000000;           /* ふつうの文字 */
+  --text-2: #6c6c70;         /* 灰色の文字 */
+  --text-3: #a1a1a6;         /* 薄い灰色の文字（見本の文など） */
+  --line: #d1d1d6;           /* 区切り線 */
+  --fill: #e9e9eb;           /* 切り替えボタンの背景など */
+  --accent: #007aff;         /* ボタンの青 */
+  --accent-text: #ffffff;
+  --bar: rgba(249, 249, 249, 0.94); /* 下のタブの帯 */
+
+  /* 丸やグラフの色（iPhone版と同じ） */
+  --income: #257de0;         /* 収入：青 */
+  --expense: #ec4647;        /* 支出：赤 */
+  --saving: #00b894;         /* 積立：青緑 */
+  --piggy: #f2a600;          /* 貯金箱：黄色 */
+  --other: #8c8c8c;          /* その他：灰色 */
+
+  /* 支出カテゴリーの色（カテゴリー管理の並び順で、上から8番目まで。iPhone版と同じ） */
+  --cat1: #257de0;   /* 青 */
+  --cat2: #f47230;   /* オレンジ */
+  --cat3: #00b894;   /* 青緑 */
+  --cat4: #f2a600;   /* 黄色 */
+  --cat5: #ee7fac;   /* ピンク */
+  --cat6: #008a17;   /* 緑 */
+  --cat7: #6a4ce2;   /* 紫 */
+  --cat8: #ec4647;   /* 赤 */
+
+  /* 金額の数字の色（文字として読みやすい濃さ） */
+  --income-text: #1f68c4;
+  --expense-text: #c8282a;
+  --saving-text: #007d65;
+  --piggy-text: #946500;
+
+  --radius: 12px;
+  --tabbar-height: 3.6rem;
+}
+
+/* ---------- 色（暗い画面・ダークモード） ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --card: #1c1c1e;
+    --text: #ffffff;
+    --text-2: #98989f;
+    --text-3: #636366;
+    --line: #38383a;
+    --fill: #2c2c2e;
+    --accent: #0a84ff;
+    --bar: rgba(22, 22, 23, 0.94);
+
+    --income: #338ced;
+    --expense: #eb6263;
+    --saving: #00a888;
+    --piggy: #d28e05;
+    --other: #7a7a7a;
+
+    --cat1: #338ced;
+    --cat2: #e76624;
+    --cat3: #00a888;
+    --cat4: #d28e05;
+    --cat5: #e24d8b;
+    --cat6: #0aac23;
+    --cat7: #9887ef;
+    --cat8: #eb6263;
+
+    --income-text: #5aa2f0;
+    --expense-text: #f07474;
+    --saving-text: #2fc9a6;
+    --piggy-text: #f2b632;
+  }
+}
+
+/* ---------- 基本 ---------- */
+* { box-sizing: border-box; }
+
+/* 絵（アイコン）のふつうの大きさ。場所ごとに、下で大きさを変えます */
+svg.icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+html {
+  /* iPhoneのSafariでは、iPhoneの「文字の大きさ」の設定に合わせます */
+  font: -apple-system-body;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* iPhone以外のブラウザ用の文字の大きさ */
+@supports not (font: -apple-system-body) {
+  html { font-size: 17px; }
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+               "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.loading {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: var(--text-2);
+}
+
+/* 画面の読み上げ（VoiceOver）だけで読む文字 */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- 画面の枠 ---------- */
+.screen {
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 1.5rem);
+}
+
+.screen.no-tabbar {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 1.5rem);
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9rem;
+  padding: calc(env(safe-area-inset-top) + 0.4rem) 1rem 0.4rem;
+  background: var(--bar);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border-bottom: 0.5px solid var(--line);
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.content {
+  padding: 1rem;
+}
+
+/* ---------- 下のタブ ---------- */
+.tabbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bar);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border-top: 0.5px solid var(--line);
+}
+
+.tabbar-inner {
+  display: flex;
+  width: 100%;
+  max-width: 640px;
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: var(--tabbar-height);
+  padding: 0.35rem 0.1rem;
+  border: none;
+  background: none;
+  color: var(--text-2);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.tab svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.tab[aria-current="page"] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---------- 白い四角（グループ） ---------- */
+.section-title {
+  margin: 1.4rem 1rem 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.section-note {
+  margin: 0.4rem 1rem 0;
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+.group {
+  background: var(--card);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.55rem 1rem;
+  border-bottom: 0.5px solid var(--line);
+}
+
+.row:last-child { border-bottom: none; }
+
+.row .grow { flex: 1; min-width: 0; }
+
+.info {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.info svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+}
+
+/* ---------- ボタン ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 3.1rem;
+  padding: 0.6rem 1.2rem;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn-secondary {
+  background: var(--fill);
+  color: var(--accent);
+}
+
+.btn-danger {
+  background: var(--fill);
+  color: var(--expense-text);
+}
+
+.btn-wide { width: 100%; }
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn:focus-visible, .tab:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 入力 ---------- */
+select, input[type="text"], input[type="date"] {
+  min-height: 2.9rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 1.15rem;
+}
+
+/* ---------- 最初の設定画面 ---------- */
+.setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+
+.setup-icon {
+  width: 5rem;
+  height: 5rem;
+  color: var(--accent);
+}
+
+.setup h2 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.setup p { margin: 0; font-size: 1.15rem; }
+
+.setup-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem;
+}
+
+.setup-pickers label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+
+.setup-pickers select {
+  min-width: 8rem;
+  font-size: 1.4rem;
+  color: var(--text);
+}
+
+.setup .info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+/* ---------- 準備中の画面 ---------- */
+.coming-soon {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.coming-soon svg {
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 1rem;
+}
+
+/* ---------- 確認メッセージ（ボタンを押すまで消えません） ---------- */
+dialog.alert {
+  width: min(22rem, calc(100vw - 3rem));
+  padding: 0;
+  border: none;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+dialog.alert::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.alert-body {
+  padding: 1.3rem 1.2rem 1rem;
+  text-align: center;
+}
+
+.alert-body h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.alert-body p {
+  margin: 0;
+  font-size: 0.95rem;
+  white-space: pre-line;
+}
+
+.alert-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 0.5px solid var(--line);
+}
+
+.alert-buttons button {
+  flex: 1 1 8rem;
+  min-height: 2.9rem;
+  border: none;
+  border-left: 0.5px solid var(--line);
+  background: none;
+  color: var(--accent);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.alert-buttons button:first-child { border-left: none; }
+.alert-buttons button.bold { font-weight: 700; }
+.alert-buttons button.danger { color: var(--expense-text); }
+
+/* ---------- 金額の色 ---------- */
+.amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-income { color: var(--income-text); }
+.c-expense { color: var(--expense-text); }
+.c-saving { color: var(--saving-text); }
+.c-piggy { color: var(--piggy-text); }
+.c-muted { color: var(--text-2); }
+
+.dot {
+  flex: none;
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+.dot.income { background: var(--income); }
+.dot.expense { background: var(--expense); }
+.dot.saving { background: var(--saving); }
+.dot.piggy { background: var(--piggy); }
+
+/* ---------- 上の帯の「もどる」ボタン ---------- */
+.topbar { position: sticky; }
+
+.topbar .back {
+  position: absolute;
+  left: 0.4rem;
+  bottom: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  min-height: 2.2rem;
+  padding: 0 0.6rem 0 0.3rem;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 1rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.topbar .back svg { width: 1.3rem; height: 1.3rem; }
+.topbar h1 { padding: 0 4.5rem; text-align: center; }
+
+/* ---------- 押せる行 ---------- */
+a.row, button.row {
+  width: 100%;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.row:active, button.row:active { background: var(--fill); }
+
+.row .row-icon { flex: none; width: 1.5rem; height: 1.5rem; color: var(--accent); }
+.row .icon-chevron { width: 1rem; height: 1rem; color: var(--text-3); }
+.row .title { font-size: 1.15rem; }
+.row .subtitle { font-size: 0.85rem; color: var(--text-2); }
+
+.empty {
+  padding: 1rem;
+  color: var(--text-2);
+  white-space: pre-line;
+}
+
+/* ---------- 切り替えボタン（収入・支出・積立 など） ---------- */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+
+.segmented button {
+  flex: 1;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.4rem;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.segmented button[aria-checked="true"] {
+  background: var(--card);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+/* ---------- 並べ替えの ↑↓ ボタン ---------- */
+.move-buttons { display: flex; gap: 0.4rem; }
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--accent);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.icon-button:disabled { opacity: 0.3; cursor: default; }
+
+.toolbar-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.6rem;
+}
+
+.text-button {
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.text-button.bold { font-weight: 700; }
+
+.stack { display: flex; flex-direction: column; gap: 0.8rem; }
+.mt { margin-top: 1rem; }
+
+/* ---------- 入力画面（下から出てくる画面） ---------- */
+dialog.sheet {
+  width: min(40rem, 100vw);
+  max-width: 100vw;
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto auto 0;
+  padding: 0;
+  border: none;
+  border-radius: 16px 16px 0 0;
+  background: var(--bg);
+  color: var(--text);
+  overflow: auto;
+}
+
+@media (min-width: 700px) {
+  dialog.sheet { margin: auto; border-radius: 16px; }
+}
+
+dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
+
+.sheet-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.2rem;
+  padding: 0.3rem 0.5rem;
+  background: var(--bar);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border-bottom: 0.5px solid var(--line);
+}
+
+.sheet-header h2 { margin: 0; font-size: 1.05rem; text-align: center; }
+.sheet-header .left { justify-self: start; }
+
+.sheet-body {
+  padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.field-input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: 1.2rem;
+}
+
+.field-input::placeholder { color: var(--text-3); }
+
+.error-text {
+  margin: 0.4rem 1rem 0;
+  font-size: 0.85rem;
+  color: var(--expense-text);
+}
+
+.field-label {
+  display: block;
+  margin: 0 1rem 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.block { display: block; }
+
+.field-select {
+  width: 100%;
+  min-height: 3rem;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: 1.15rem;
+}
+
+.rule-text {
+  margin: 1.2rem 0 0;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius);
+  background: var(--card);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- 月の切り替え（◀ 2027年6月 ▶） ---------- */
+.month-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+}
+
+.month-switcher .title {
+  flex: 1;
+  text-align: center;
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 大きい文字のときは「2027年」「6月」の間で折り返します */
+.month-switcher .title span { white-space: nowrap; }
+
+.round-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+
+.round-button svg { width: 1.4rem; height: 1.4rem; }
+.round-button:disabled { background: var(--fill); color: var(--text-3); cursor: default; }
+
+/* ---------- 合計の四角（収入・支出） ---------- */
+.totals {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.total-card {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.5rem;
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.total-card.income { background: color-mix(in srgb, var(--income) 14%, transparent); }
+.total-card.expense { background: color-mix(in srgb, var(--expense) 14%, transparent); }
+
+.total-card .label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+
+.total-card .value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 記録の1行 ---------- */
+.record-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.record-row .dot { width: 0.75rem; height: 0.75rem; }
+.record-row .amount { font-size: 1.15rem; }
+.record-row .card-label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.record-row .card-label svg { width: 1rem; height: 1rem; flex: none; }
+
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 文字がとても大きいときや、横幅がせまいときは、金額を下の行に出します
+   （「文字の大きさの何倍の幅があるか」で決めるので、文字を大きくすると自動で切り替わります） */
+.adaptive { container-type: inline-size; }
+
+@container (max-width: 19em) {
+  .record-row { flex-wrap: wrap; }
+  .record-row .amount { flex-basis: 100%; padding-left: 1.5rem; }
+  .amount-row { flex-wrap: wrap; }
+  .amount-row .amount { flex-basis: 100%; }
+}
+
+/* ---------- 画面の下に固定するボタン（＋記録する など） ---------- */
+.action-bar {
+  position: fixed;
+  left: 0; right: 0;
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  z-index: 15;
+  display: flex;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  background: var(--bar);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+
+.action-bar .inner {
+  display: flex;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 608px;
+}
+
+.action-bar .btn { flex: 1; }
+
+.action-spacer { height: 4.6rem; }
+
+/* ---------- 入力画面の部品 ---------- */
+.form-group {
+  margin-top: 1.2rem;
+}
+
+.form-group > .field-label { margin-top: 0; }
+
+.amount-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.amount-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.2rem;
+  border: none;
+  background: none;
+  font-size: 1.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount-field input::placeholder { color: var(--text-3); }
+.amount-field input:focus { outline: none; }
+.amount-field:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.amount-field .unit { font-size: 1.15rem; }
+.amount-field .line-label { font-size: 0.9rem; color: var(--text-2); white-space: nowrap; }
+.amount-field.big input { font-size: 1.9rem; font-weight: 700; }
+
+.line-block { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.6rem; }
+
+.line-head { display: flex; align-items: center; gap: 0.5rem; }
+.line-head .amount-field { flex: 1; }
+
+.small-danger {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: none;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--expense-text);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 1rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.link-button svg { width: 1.2rem; height: 1.2rem; flex: none; }
+
+textarea.field-input {
+  display: block;
+  min-height: 3rem;
+  resize: vertical;
+  line-height: 1.4;
+  padding-top: 0.7rem;
+}
+
+.pre-line { white-space: pre-line; }
+
+/* 最初の画面の大きな絵 */
+.setup-icon svg.icon { width: 100%; height: 100%; }
+.row .row-icon { display: inline-flex; align-items: center; justify-content: center; }
+.row .row-icon svg.icon { width: 1.5rem; height: 1.5rem; }
+
+/* ---------- グラフ ---------- */
+.chart { width: 100%; touch-action: pan-y; }
+.chart-svg { display: block; overflow: visible; }
+.chart-svg:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+
+/* グラフの中の文字は、大きくなりすぎないようにします（目もりが重ならないように） */
+.chart-svg text {
+  font-size: 12px;
+  fill: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.grid-line { stroke: var(--line); stroke-width: 0.5; }
+.axis-line { stroke: var(--text-3); stroke-width: 1; }
+.cross-line { stroke: var(--text-3); stroke-width: 1; stroke-dasharray: 3 3; }
+
+.series-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.series-dot, .focus-dot { stroke: var(--card); stroke-width: 2; }
+
+.s-income { stroke: var(--income); }
+.series-dot.s-income, .focus-dot.s-income { fill: var(--income); stroke: var(--card); }
+.s-expense { stroke: var(--expense); }
+.series-dot.s-expense, .focus-dot.s-expense { fill: var(--expense); stroke: var(--card); }
+.s-saving { stroke: var(--saving); }
+.series-dot.s-saving, .focus-dot.s-saving { fill: var(--saving); stroke: var(--card); }
+.s-piggy { stroke: var(--piggy); }
+.series-dot.s-piggy, .focus-dot.s-piggy { fill: var(--piggy); stroke: var(--card); }
+.s-cat1 { stroke: var(--cat1); }
+.series-dot.s-cat1, .focus-dot.s-cat1 { fill: var(--cat1); stroke: var(--card); }
+.s-cat2 { stroke: var(--cat2); }
+.series-dot.s-cat2, .focus-dot.s-cat2 { fill: var(--cat2); stroke: var(--card); }
+.s-cat3 { stroke: var(--cat3); }
+.series-dot.s-cat3, .focus-dot.s-cat3 { fill: var(--cat3); stroke: var(--card); }
+.s-cat4 { stroke: var(--cat4); }
+.series-dot.s-cat4, .focus-dot.s-cat4 { fill: var(--cat4); stroke: var(--card); }
+.s-cat5 { stroke: var(--cat5); }
+.series-dot.s-cat5, .focus-dot.s-cat5 { fill: var(--cat5); stroke: var(--card); }
+.s-cat6 { stroke: var(--cat6); }
+.series-dot.s-cat6, .focus-dot.s-cat6 { fill: var(--cat6); stroke: var(--card); }
+.s-cat7 { stroke: var(--cat7); }
+.series-dot.s-cat7, .focus-dot.s-cat7 { fill: var(--cat7); stroke: var(--card); }
+.s-cat8 { stroke: var(--cat8); }
+.series-dot.s-cat8, .focus-dot.s-cat8 { fill: var(--cat8); stroke: var(--card); }
+.s-other { stroke: var(--other); }
+.series-dot.s-other, .focus-dot.s-other { fill: var(--other); stroke: var(--card); }
+
+/* 円グラフ・棒グラフのぬりつぶしと、一覧の色の四角 */
+.f-income { fill: var(--income); }
+.swatch.f-income { background: var(--income); }
+.f-expense { fill: var(--expense); }
+.swatch.f-expense { background: var(--expense); }
+.f-saving { fill: var(--saving); }
+.swatch.f-saving { background: var(--saving); }
+.f-piggy { fill: var(--piggy); }
+.swatch.f-piggy { background: var(--piggy); }
+.f-cat1 { fill: var(--cat1); }
+.swatch.f-cat1 { background: var(--cat1); }
+.f-cat2 { fill: var(--cat2); }
+.swatch.f-cat2 { background: var(--cat2); }
+.f-cat3 { fill: var(--cat3); }
+.swatch.f-cat3 { background: var(--cat3); }
+.f-cat4 { fill: var(--cat4); }
+.swatch.f-cat4 { background: var(--cat4); }
+.f-cat5 { fill: var(--cat5); }
+.swatch.f-cat5 { background: var(--cat5); }
+.f-cat6 { fill: var(--cat6); }
+.swatch.f-cat6 { background: var(--cat6); }
+.f-cat7 { fill: var(--cat7); }
+.swatch.f-cat7 { background: var(--cat7); }
+.f-cat8 { fill: var(--cat8); }
+.swatch.f-cat8 { background: var(--cat8); }
+.f-other { fill: var(--other); }
+.swatch.f-other { background: var(--other); }
+
+.chart-readout {
+  margin: 0.4rem 0 0;
+  min-height: 1.4em;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+
+/* ---------- 大きな金額（残高など） ---------- */
+.hero {
+  padding: 1rem;
+  text-align: center;
+}
+
+.hero .label { font-size: 1rem; color: var(--text-2); font-weight: 600; }
+.hero .amount { display: block; font-size: 2.2rem; font-weight: 700; overflow-wrap: anywhere; white-space: normal; }
+
+/* ---------- 名前と金額の1行 ---------- */
+.amount-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.amount-row .name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; }
+.amount-row .amount { font-size: 1.15rem; font-weight: 700; }
+.amount-row .amount.normal { font-weight: 400; }
+
+.dot.withdrawal { background: var(--text-3); }
+
+.flow-icon { flex: none; width: 1.7rem; height: 1.7rem; }
+.flow-icon.deposit-saving { color: var(--saving); }
+.flow-icon.deposit-piggy { color: var(--piggy); }
+.flow-icon.withdrawal { color: var(--text-3); }
+.flow-icon svg.icon { width: 100%; height: 100%; }
+
+.top-segment { margin-bottom: 1rem; }
+
+/* ---------- ホーム（月間） ---------- */
+.amount-row .name.strong { font-weight: 700; }
+.amount-row .amount.large { font-size: 1.4rem; }
+.amount.inline { font-size: inherit; font-weight: 600; }
+.muted-text { color: var(--text-2); }
+.subtitle-line { font-size: 0.9rem; color: var(--text-2); margin-top: 0.15rem; }
+
+.row.warning {
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--expense-text);
+  font-weight: 600;
+}
+.row.warning svg { margin-top: 0.15rem; }
+
+/* 「余ったお金を振り分ける」などの、まん中の大きいボタン */
+button.row.row-button {
+  justify-content: center;
+  min-height: 3.2rem;
+  color: var(--accent);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* 「全額を翌月へ繰り越す」などの、文字だけのボタン */
+button.row.link-row { color: var(--accent); min-height: 2.75rem; }
+
+.row.small-row { font-size: 0.9rem; }
+.row.small-row .name svg { width: 1.1rem; height: 1.1rem; }
+.row.list-label { font-size: 0.9rem; font-weight: 700; color: var(--text-2); }
+.row.muted-row { color: var(--text-2); }
+
+/* カテゴリー別・カードごとの見出し */
+.section-head {
+  margin: 1.4rem 1rem 0.4rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.section-head .rule { font-weight: 400; font-size: 0.85rem; color: var(--text-2); }
+.section-head .sum { white-space: nowrap; }
+
+.amount-with-percent { display: flex; flex-direction: column; align-items: flex-end; }
+.amount-with-percent .percent { font-size: 0.8rem; color: var(--text-2); }
+
+@container (max-width: 19em) {
+  .amount-with-percent { align-items: flex-start; flex-basis: 100%; }
+  .section-head .sum { white-space: normal; }
+}
+
+/* ---------- ホーム（年間） ---------- */
+.row.center-note { justify-content: center; font-size: 0.9rem; color: var(--text-2); }
+.month-name { font-size: 1.2rem; }
+.small-amounts { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 0.3rem; font-size: 0.85rem; color: var(--text-2); }
+.small-amount { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+@container (max-width: 19em) {
+  .small-amounts { flex-direction: column; }
+}
+
+/* ---------- グラフタブ ---------- */
+.pie-chart { padding: 0.5rem 0; }
+.pie-wrap { position: relative; width: 240px; height: 240px; margin: 0 auto; }
+.pie-slice { cursor: pointer; transition: opacity 0.15s; }
+.pie-slice.dimmed, .bar-group.dimmed { opacity: 0.35; }
+.pie-center {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 130px;
+  height: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+/* まん中の文字は、輪の中に収まるように大きさを決めておきます */
+.pie-label { font-size: 13px; color: var(--text-2); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pie-amount { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pie-percent { font-size: 13px; color: var(--text-2); }
+
+.pie-list { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.pie-list li { display: flex; align-items: center; gap: 0.6rem; }
+.pie-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; }
+.pie-values { display: flex; align-items: baseline; gap: 0.6rem; }
+.pie-list-percent { min-width: 3em; text-align: right; font-size: 0.85rem; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.swatch { display: inline-block; flex: none; width: 0.9rem; height: 0.9rem; border-radius: 3px; }
+
+@container (max-width: 19em) {
+  .pie-list li { flex-direction: column; align-items: flex-start; gap: 0; }
+  .pie-values { flex-direction: column; align-items: flex-start; gap: 0; padding-left: 1.5rem; }
+  .pie-list-percent { text-align: left; }
+}
+
+.chart-legend { list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.85rem; color: var(--text-2); }
+.chart-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+.readout-values { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin-top: 0.2rem; }
+.readout-value { font-size: 0.8rem; }
+.readout-amount { font-size: 0.95rem; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.field-select.chart-select { margin-bottom: 0.6rem; background: var(--fill); padding: 0 0.6rem; }
+
+/* ---------- バックアップと復元 ---------- */
+.last-backup { font-size: 1.2rem; margin-top: 0.15rem; }
+.strong-text { font-weight: 700; }
+.small-text { font-size: 0.9rem; color: var(--text-2); margin-top: 0.15rem; }
+button.row.row-button { gap: 0.5rem; }
+button.row.row-button.normal-weight { font-weight: 400; }
+
+/* ---------- はじめにやること ---------- */
+.gs-head { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.1rem; color: var(--accent); }
+.gs-steps { list-style: none; margin: 0.8rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.8rem; }
+.gs-steps li { display: flex; align-items: flex-start; gap: 0.6rem; }
+.gs-mark { flex: none; color: var(--text-3); }
+.gs-mark svg.icon { width: 1.5rem; height: 1.5rem; }
+.gs-steps li.done .gs-mark { color: var(--accent); }
+.gs-title { font-weight: 700; }
+.gs-steps li.done .gs-title { text-decoration: line-through; color: var(--text-2); font-weight: 400; }
+.gs-close { display: flex; justify-content: flex-end; margin-top: 0.4rem; }
+
+/* ---------- とても大きい文字のときの上限 ----------
+   文字はiPhoneの設定に合わせて大きくなりますが、まわりのすき間・ボタン・上の題名・下のタブまで
+   同じだけ大きくすると、金額を書く場所がなくなってしまいます。そこで、これらには上限を付けます。
+   （iPhone版でも、上の題名や下のタブの文字は、ある大きさより大きくなりません） */
+.content { padding: min(1rem, 16px) min(1rem, 12px); }
+.row { padding-left: min(1rem, 16px); padding-right: min(1rem, 16px); gap: min(0.6rem, 10px); }
+.section-title, .section-note, .section-head { margin-left: min(1rem, 16px); margin-right: min(1rem, 16px); }
+.hero { padding: min(1rem, 16px) min(1rem, 12px); }
+
+.topbar { min-height: min(2.9rem, 52px); }
+.topbar h1 { font-size: min(1.05rem, 21px); padding: 0 min(4.5rem, 84px); }
+.topbar .back { font-size: min(1rem, 19px); }
+
+:root { --tabbar-height: min(3.6rem, 60px); }
+.tab { font-size: min(0.68rem, 12px); white-space: nowrap; }
+.tab svg { width: min(1.6rem, 28px); height: min(1.6rem, 28px); }
+
+.round-button { width: min(2.9rem, 46px); height: min(2.9rem, 46px); }
+.round-button svg { width: min(1.4rem, 22px); height: min(1.4rem, 22px); }
+.month-switcher .title { font-size: min(1.45rem, 9vw); }
+
+/* 大きな金額は途中で折り返さず、画面の幅に入る大きさにします */
+.hero .label { font-size: min(1rem, 24px); }
+.hero .amount { font-size: min(2.2rem, 11vw); white-space: nowrap; overflow-wrap: normal; }
+
+/* 記録タブの「収入」「支出」の合計：入りきらないときは上下に並べます */
+.totals { flex-wrap: wrap; }
+.total-card { flex: 1 1 8.5em; }
+
+/* 画面の下のボタン（＋記録する など）は、1行に収めます */
+.action-bar .btn { font-size: min(1.15rem, 24px); min-height: min(3.1rem, 56px); white-space: nowrap; }
+.action-bar .btn svg.icon { width: min(1.25em, 26px); height: min(1.25em, 26px); }
+.action-spacer { height: min(4.6rem, 84px); }
+
+/* 入力画面・確認メッセージの、大きい文字のときの上限 */
+.sheet-header { min-height: min(3.2rem, 56px); }
+.sheet-header h2 { font-size: min(1.05rem, 21px); }
+.sheet-header button { font-size: min(1rem, 19px); white-space: nowrap; }
+.sheet-body { padding-left: min(1rem, 12px); padding-right: min(1rem, 12px); }
+.field-label { margin-left: min(1rem, 14px); margin-right: min(1rem, 14px); }
+.field-input { padding-left: min(1rem, 14px); padding-right: min(1rem, 14px); }
+.amount-field { padding: 0 min(1rem, 14px); min-width: 0; }
+.line-head { flex-wrap: wrap; }
+.line-head .amount-field { min-width: 0; flex-basis: 10em; }
+dialog.alert { width: min(22rem, calc(100vw - 32px)); }
+.alert-body { padding-left: min(1.2rem, 16px); padding-right: min(1.2rem, 16px); }
+
+/* ボタンが横に入りきらないときは、2段にします */
+.action-bar .inner { flex-wrap: wrap; }
+.action-bar .btn { flex: 1 1 8em; }
+
+/* 入力画面の中も、横幅がせまいときは金額を下の行に出します */
+.sheet-body { container-type: inline-size; }
+
+/* 上の「もどる」と題名が重ならないようにします */
+.topbar .back { font-size: min(1rem, 17px); }
+.topbar .back svg { width: min(1.3rem, 22px); height: min(1.3rem, 22px); }
+.topbar h1 { padding: 0 min(4.5rem, 96px); }
+.last-backup { font-size: min(1.2rem, 28px); }
+button.row.row-button { font-size: min(1.2rem, 30px); }
