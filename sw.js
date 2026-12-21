@@ -3,12 +3,13 @@
 // ・ふだんは新しいファイルを取りに行き、取れなかったときだけ、しまっておいたファイルを使います
 // ・ファイルを足したり名前を変えたりしたときは、VERSION の数字を上げてください
 
-const VERSION = 'kakeibo-v1';
+const VERSION = 'kakeibo-v2';
 
 const FILES = [
   './',
   'index.html',
   'manifest.json',
+  'privacy.html',
   'css/style.css',
   'icons/favicon-32.png',
   'icons/icon-180.png',

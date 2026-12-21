@@ -39,6 +39,9 @@ function renderSettings() {
     h('div', { class: 'group' },
       h('div', { class: 'row' },
         infoText('家計簿のデータは、この端末のブラウザの中だけに保存されます。外部には送信しません。', 'lock')),
+      h('a', { class: 'row', href: 'privacy.html' },
+        h('span', { class: 'grow', text: 'プライバシーポリシー' }),
+        icon('chevron')),
     ),
   );
 }

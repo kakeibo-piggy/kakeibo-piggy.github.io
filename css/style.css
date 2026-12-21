@@ -1162,3 +1162,10 @@ dialog.alert { width: min(22rem, calc(100vw - 32px)); }
 .topbar h1 { padding: 0 min(4.5rem, 96px); }
 .last-backup { font-size: min(1.2rem, 28px); }
 button.row.row-button { font-size: min(1.2rem, 30px); }
+
+/* ---------- プライバシーポリシーのページ ---------- */
+.policy { line-height: 1.7; }
+.policy h2 { margin: 1.6rem 0 0.4rem; font-size: 1.05rem; }
+.policy p { margin: 0 0 0.7rem; }
+.policy a { color: var(--accent); overflow-wrap: anywhere; }
+.policy .policy-date { margin-top: 2rem; color: var(--text-2); text-align: right; }
