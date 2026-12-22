@@ -2,7 +2,7 @@
 
 import { h, icon, openSheet, showAlert, segmented, setChildren } from '../dom.js';
 import { parseYen, yen } from '../money.js';
-import { onNumberInput } from './fields.js';
+import { onNumberInput, halfWidthNote } from './fields.js';
 import { startMonth } from '../state.js';
 import { newID, isoDate } from '../db.js';
 import { activeCards } from '../cards.js';
@@ -160,7 +160,8 @@ function buildForm(body, close, { record, defaultDate, categories, cards }) {
       // 収入の金額
       out.push(h('div', { class: 'form-group' },
         h('label', { class: 'field-label', for: 'record-income', text: '金額' }),
-        amountField('record-income', s.incomeText, (text) => { s.incomeText = text; })));
+        amountField('record-income', s.incomeText, (text) => { s.incomeText = text; }),
+        halfWidthNote()));
     } else {
       out.push(paymentSection());
       out.push(linesSection());
@@ -272,6 +273,7 @@ function buildForm(body, close, { record, defaultDate, categories, cards }) {
         document.getElementById(`record-line-${last.key}`)?.focus();
       },
     }, icon('plus'), '明細を追加（税率の違う商品があるとき）'));
+    parts.push(halfWidthNote());
     live.breakdown = h('div', { class: 'section-note' });
     parts.push(live.breakdown);
     return h('div', { class: 'form-group' }, parts);

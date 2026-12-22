@@ -80,7 +80,7 @@ export async function openAllocation(yearMonth) {
       };
 
       const carryField = amountInput('carry-over', carryOverText, (text) => { carryOverText = text; update(); }, { big: true });
-      const piggyField = amountInput('piggy-bank', piggyBankText, (text) => { piggyBankText = text; update(); }, { big: true });
+      const piggyField = amountInput('piggy-bank', piggyBankText, (text) => { piggyBankText = text; update(); }, { big: true, note: false });
       const setAll = (field, apply) => {
         apply(String(summary.surplus));
         field.querySelector('input').value = String(summary.surplus);

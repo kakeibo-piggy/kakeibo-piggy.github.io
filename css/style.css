@@ -1253,3 +1253,6 @@ button.row.row-button { font-size: min(1.2rem, 30px); }
   border-color: var(--accent);
   box-shadow: none;
 }
+
+/* 金額の欄の下の「半角の数字で」の説明 */
+.row .half-width-note { margin-left: 0; margin-right: 0; }
