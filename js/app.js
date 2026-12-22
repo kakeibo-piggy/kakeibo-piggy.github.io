@@ -14,6 +14,7 @@ import { homeRoute } from './views/home.js';
 import { chartsRoute } from './views/charts.js';
 import { state } from './state.js';
 import { applyBackgroundTheme } from './theme.js';
+import { showLockScreen, watchVisibility } from './views/lock.js';
 
 // 選んである背景の色を、最初に付けておきます
 applyBackgroundTheme();
@@ -115,6 +116,9 @@ async function start() {
   }
 
   window.addEventListener('hashchange', () => render());
+  // アプリの鍵がかかっていれば、先に鍵の画面を出します（家計簿の画面は、その下に作ります）
+  showLockScreen();
+  watchVisibility();
   render();
 }
 

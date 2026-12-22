@@ -1256,3 +1256,25 @@ button.row.row-button { font-size: min(1.2rem, 30px); }
 
 /* 金額の欄の下の「半角の数字で」の説明 */
 .row .half-width-note { margin-left: 0; margin-right: 0; }
+
+/* ---------- アプリの鍵 ---------- */
+/* 鍵がかかっているときと、ほかの画面に移っているときは、家計簿の中身を隠します */
+html.is-locked #app { visibility: hidden; }
+html.is-hidden #app, html.is-hidden dialog:not(.lock-screen) { visibility: hidden; }
+dialog.lock-screen {
+  width: 100%; max-width: none; height: 100%; max-height: none;
+  margin: 0; padding: 0; border: none;
+  background: var(--bg); color: var(--text);
+}
+dialog.lock-screen::backdrop { background: var(--bg); }
+.lock-body {
+  max-width: 26rem; margin: 0 auto;
+  padding: max(3rem, env(safe-area-inset-top)) 1.2rem 2rem;
+  display: flex; flex-direction: column; gap: 0.6rem;
+}
+.lock-body h2 { text-align: center; font-size: 1.3rem; margin: 0.4rem 0 1rem; }
+.lock-icon { display: flex; justify-content: center; color: var(--accent); }
+.lock-icon .icon, .lock-icon svg { width: 3.5rem; height: 3.5rem; }
+.pin-input { font-size: 1.4rem; letter-spacing: 0.3em; text-align: center; }
+.forgot-button { align-self: center; margin-top: 0.6rem; }
+.lock-status { font-weight: 700; color: var(--accent); }

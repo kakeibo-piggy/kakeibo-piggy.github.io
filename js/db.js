@@ -168,6 +168,14 @@ export async function replaceEverything(data) {
   });
 }
 
+// すべてのデータを消します（アプリの鍵の暗証番号を忘れたとき用）
+export async function eraseEverything() {
+  const names = [SETTINGS, ...STORES];
+  await run(names, 'readwrite', (tx) => {
+    for (const name of names) tx.objectStore(name).clear();
+  });
+}
+
 // ブラウザに「このデータを勝手に消さないで」とお願いします
 // （iPhoneでは、ホーム画面に追加して使うと消されにくくなります）
 export async function requestPersistentStorage() {

@@ -4,6 +4,7 @@ import { h, icon, infoText } from '../dom.js';
 import { renderCategoryManagement } from './categories.js';
 import { renderBackup } from './backup.js';
 import { renderCardManagement } from './cards.js';
+import { renderLockSettings } from './lock.js';
 import { BACKGROUND_THEMES, currentBackgroundTheme, setBackgroundTheme } from '../theme.js';
 
 // path：アドレスの「#settings/categories」の「categories」の部分
@@ -13,6 +14,8 @@ export function settingsRoute(path) {
       return { title: 'カテゴリー管理', back: '#settings', view: renderCategoryManagement() };
     case 'cards':
       return { title: 'カード管理', back: '#settings', view: renderCardManagement() };
+    case 'lock':
+      return { title: 'アプリの鍵', back: '#settings', view: renderLockSettings() };
     case 'background':
       return { title: '背景の色', back: '#settings', view: renderBackgroundThemes() };
     case 'backup':
@@ -39,6 +42,7 @@ function renderSettings() {
       linkRow('#settings/backup', 'drive', 'バックアップと復元'),
     ),
     h('div', { class: 'group mt' },
+      linkRow('#settings/lock', 'lock', 'アプリの鍵'),
       linkRow('#settings/background', 'palette', '背景の色'),
     ),
     h('h2', { class: 'section-title', text: 'このアプリについて' }),
