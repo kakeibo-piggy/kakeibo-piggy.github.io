@@ -270,7 +270,7 @@ export function assetDetailRoute(assetID) {
             h('span', { class: 'amount-row grow' },
               h('span', { class: 'name stack' },
                 h('span', { class: 'title block', text: fullDateText(r.date) }),
-                r.memo ? h('span', { class: 'subtitle block clamp-2', text: r.memo }) : null),
+                r.memo ? h('span', { class: 'subtitle block', text: r.memo }) : null),
               amountText(r.amount, { className: 'normal' }))))),
       history.length > 0 ? h('p', { class: 'section-note', text: '押すと、金額や日付を直したり削除したりできます。' }) : null,
 

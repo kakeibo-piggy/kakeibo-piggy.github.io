@@ -63,9 +63,9 @@ function renderRecords() {
             h('span', { class: 'title block', text: categoryName(record.categoryID, record.categoryName, categories) }),
             isCard
               ? h('span', { class: 'card-label' }, icon('card'),
-                h('span', { class: 'clamp-2', text: cardName(record.cardID, record.cardName, cards) }))
+                h('span', { text: cardName(record.cardID, record.cardName, cards) }))
               : null,
-            record.memo ? h('span', { class: 'subtitle block clamp-2', text: record.memo }) : null),
+            record.memo ? h('span', { class: 'subtitle block', text: record.memo }) : null),
           amountText(record.amount, {
             color: record.kind === 'income' ? 'income' : 'expense',
             prefix: record.kind === 'income' ? '+' : '−',

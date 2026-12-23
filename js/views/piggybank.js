@@ -31,7 +31,7 @@ function piggyRow(record, { showsYear = false, onClick = null }) {
       icon(isDeposit ? 'down' : 'up')),
     h('span', { class: 'grow' },
       h('span', { class: 'title block', text: isDeposit ? '入れた' : '取り出した' }),
-      h('span', { class: 'subtitle block clamp-2', text: dateText + (record.memo ? `　${record.memo}` : '') })),
+      h('span', { class: 'subtitle block', text: dateText + (record.memo ? `　${record.memo}` : '') })),
     amountText(record.amount, { color: isDeposit ? 'piggy' : 'muted', prefix: isDeposit ? '+' : '−' }));
   return onClick
     ? h('button', { type: 'button', class: 'row', onclick: onClick }, inside)

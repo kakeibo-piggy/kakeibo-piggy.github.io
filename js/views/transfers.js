@@ -42,7 +42,7 @@ export function transfersRoute() {
       },
       h('span', { class: 'amount-row grow' },
         h('span', { class: 'name stack' },
-          h('span', { class: 'title block clamp-2', text: item.name + (item.recurringID ? '' : '（臨時）') }),
+          h('span', { class: 'title block', text: item.name + (item.recurringID ? '' : '（臨時）') }),
           h('span', { class: 'subtitle block', text: `${accountName(item.bankAssetID)}から` }),
           h('span', { class: 'subtitle block' }, item.status === 'withdrawn' ? icon('check') : null, status)),
         h('span', {

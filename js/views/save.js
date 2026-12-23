@@ -100,7 +100,7 @@ export function savingRow(record, name, { showsYear = false, onClick }) {
         icon(isDeposit ? 'down' : 'up', isDeposit ? '積み立て' : '取り出し')),
       h('span', { class: 'grow' },
         h('span', { class: 'title block', text: name }),
-        h('span', { class: 'subtitle block clamp-2', text: dateText + (record.memo ? `　${record.memo}` : '') })),
+        h('span', { class: 'subtitle block', text: dateText + (record.memo ? `　${record.memo}` : '') })),
       amountText(record.amount, { color: isDeposit ? 'saving' : 'muted', prefix: isDeposit ? '+' : '−' })));
 }
 

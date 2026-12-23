@@ -53,7 +53,7 @@ export function cardPaymentsRoute(back = '#home') {
       return h('button', { type: 'button', class: 'row', onclick: () => open(record) },
         h('span', { class: 'amount-row grow' },
           h('span', { class: 'name stack' },
-            h('span', { class: 'title block clamp-2', text: categoryName(record.categoryID, record.categoryName, categories) + memo }),
+            h('span', { class: 'title block', text: categoryName(record.categoryID, record.categoryName, categories) + memo }),
             h('span', { class: 'subtitle block', text: `買った日 ${fullDayTitle(record.date)}` }),
             h('span', { class: 'subtitle block' }, done ? icon('check') : null, status)),
           amountText(record.amount, { color: done ? 'muted' : 'expense', className: 'normal' })),
