@@ -1,10 +1,11 @@
 // 「設定」タブ
 
-import { h, icon, infoText } from '../dom.js';
+import { h, icon, infoText, segmented } from '../dom.js';
 import { renderCategoryManagement } from './categories.js';
 import { renderBackup } from './backup.js';
 import { renderCardManagement } from './cards.js';
 import { renderLockSettings } from './lock.js';
+import { TEXT_SIZES, currentTextSize, setTextSize } from '../textsize.js';
 import { BACKGROUND_THEMES, currentBackgroundTheme, setBackgroundTheme } from '../theme.js';
 
 // path：アドレスの「#settings/categories」の「categories」の部分
@@ -32,8 +33,26 @@ function linkRow(href, iconName, title) {
     icon('chevron'));
 }
 
+// 「文字の大きさ」の切り替え（選ぶと、すぐに変わります）
+function textSizeSection() {
+  const box = h('div');
+  const draw = () => {
+    box.replaceChildren(segmented('文字の大きさ', TEXT_SIZES.map((s) => ({ value: s.id, label: s.name })), currentTextSize().id, (id) => {
+      setTextSize(id);
+      draw();
+    }));
+  };
+  draw();
+  return [
+    h('h2', { class: 'section-title', text: '文字の大きさ' }),
+    h('div', { class: 'group' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, box))),
+    h('p', { class: 'section-note', text: '家計簿の中だけの文字の大きさです。選ぶと、すぐに変わります。スマホやパソコンの文字の大きさの設定とは関係ありません。' }),
+  ];
+}
+
 function renderSettings() {
   return h('div', {},
+    textSizeSection(),
     h('div', { class: 'group' },
       linkRow('#settings/categories', 'folder', 'カテゴリー管理'),
       linkRow('#settings/cards', 'card', 'カード管理'),

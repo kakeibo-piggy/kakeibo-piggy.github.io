@@ -14,10 +14,13 @@ import { homeRoute } from './views/home.js';
 import { chartsRoute } from './views/charts.js';
 import { state } from './state.js';
 import { applyBackgroundTheme } from './theme.js';
+import { applyTextSize } from './textsize.js';
 import { showLockScreen, watchVisibility } from './views/lock.js';
 
 // 選んである背景の色を、最初に付けておきます
 applyBackgroundTheme();
+// 選んである文字の大きさも、最初に付けておきます
+applyTextSize();
 
 // まだ作っていないタブの仮の画面
 const comingSoon = (title) => () => ({ title, view: renderComingSoon(title) });
