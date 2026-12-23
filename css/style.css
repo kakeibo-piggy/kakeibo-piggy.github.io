@@ -1278,3 +1278,9 @@ dialog.lock-screen::backdrop { background: var(--bg); }
 .pin-input { font-size: 1.4rem; letter-spacing: 0.3em; text-align: center; }
 .forgot-button { align-self: center; margin-top: 0.6rem; }
 .lock-status { font-weight: 700; color: var(--accent); }
+
+/* ---------- 家計簿の中だけの文字の大きさ（「設定」→「文字の大きさ」） ----------
+   端末の文字の大きさの設定とはつながらないように、ここで基準の大きさを決めます（最初は「中」） */
+html[data-text-size="small"]  { font-size: 15px; }
+html[data-text-size="medium"] { font-size: 17px; }
+html[data-text-size="large"]  { font-size: 21px; }
