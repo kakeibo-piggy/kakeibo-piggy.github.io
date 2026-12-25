@@ -1,4 +1,4 @@
-// 「貯める」タブ：積立・貯金箱・資産
+// 「貯める」タブ：積立・貯金箱
 
 import { h, icon, setChildren, segmented } from '../dom.js';
 import { YearMonth, maxYearMonth } from '../yearmonth.js';
@@ -12,10 +12,6 @@ import {
 import { monthSwitcher, yearSwitcher, amountText, dot, actionBar } from '../components.js';
 import { balanceLineChart } from '../charts.js';
 import { renderPiggyBank, piggyHistoryRoute } from './piggybank.js';
-import { renderAssets, assetDetailRoute } from './assets.js';
-import { cardPaymentsRoute } from './cardPayments.js';
-import { transfersRoute } from './transfers.js';
-import { assetChartsRoute } from './assetCharts.js';
 import { openSavingEditor } from './savingEdit.js';
 
 // 画面を移っても、選んでいたものを覚えておきます
@@ -28,22 +24,6 @@ export function saveRoute(path) {
     section = 'piggy';
     return piggyHistoryRoute();
   }
-  if (path[0] === 'transfers') {
-    section = 'assets';
-    return transfersRoute();
-  }
-  if (path[0] === 'asset-charts') {
-    section = 'assets';
-    return assetChartsRoute();
-  }
-  if (path[0] === 'cards') {
-    section = 'assets';
-    return cardPaymentsRoute('#save');
-  }
-  if (path[0] === 'asset' && path[1]) {
-    section = 'assets';
-    return assetDetailRoute(path[1]);
-  }
   if (path[0] === 'saving' && path[1]) {
     return savingCategoryRoute(path[1]);
   }
@@ -51,11 +31,11 @@ export function saveRoute(path) {
   const draw = () => {
     setChildren(container,
       h('div', { class: 'top-segment split' },
-        segmented('貯める', [{ value: 'saving', label: '積立' }, { value: 'piggy', label: '貯金箱' }, { value: 'assets', label: '資産' }], section, (value) => {
+        segmented('貯める', [{ value: 'saving', label: '積立' }, { value: 'piggy', label: '貯金箱' }], section, (value) => {
           section = value;
           draw();
         })),
-      section === 'saving' ? renderSavings() : section === 'piggy' ? renderPiggyBank() : renderAssets());
+      section === 'piggy' ? renderPiggyBank() : renderSavings());
   };
   draw();
   return { title: '貯める', view: container };

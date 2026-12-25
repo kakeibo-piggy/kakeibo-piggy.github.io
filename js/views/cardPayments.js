@@ -1,4 +1,4 @@
-// カードの引き落とし（引き落とし待ち・使える残高・引き落とし済みの記録）
+// カードの引き落とし（引き落とし待ち・引き落とし済みの記録）
 // iPhone版の CardPaymentsView・CardWithdrawalSheet と同じきまりです。
 
 import { h, icon, setChildren, showAlert, openSheet } from '../dom.js';
@@ -7,41 +7,24 @@ import { isoDate, put } from '../db.js';
 import { loadMoneyRecords } from '../records.js';
 import { loadCards } from '../cards.js';
 import { loadCategories } from '../categories.js';
-import { loadAssets, loadAssetRecords, canBeCardAccount } from '../assets.js';
 import {
   cardExpenses, pendingAmount, scheduledPaymentDate, paymentDate, cardRuleText, cardName, categoryName,
   fullDayTitle, dateInputValue, dateFromInput, isSameDay, toDate,
 } from '../calculator.js';
-import { accountSummaries, pendingWithoutAccount } from '../assetcalc.js';
-import { loadRecurringTransfers, loadTransferRecords, transferItems, transferPending } from '../transfers.js';
 import { amountText } from '../components.js';
-
-const minusYen = (value) => (value > 0 ? `−${yen(value)}` : yen(0));
 
 export function cardPaymentsRoute(back = '#home') {
   const container = h('div', { class: 'adaptive' });
 
   async function refresh() {
-    const [moneyRecords, cards, categories, assets, assetRecords, recurringTransfers, transferRecords] = await Promise.all([
-      loadMoneyRecords(), loadCards(), loadCategories(), loadAssets(), loadAssetRecords(),
-      loadRecurringTransfers(), loadTransferRecords(),
-    ]);
-    const items = transferItems(recurringTransfers, transferRecords);
-    const data = { moneyRecords, cards, assets, assetRecords, transferRecords, transferItems: items };
+    const [moneyRecords, cards, categories] = await Promise.all([loadMoneyRecords(), loadCards(), loadCategories()]);
     const records = cardExpenses(moneyRecords);
-    const summaries = accountSummaries(data);
-    const withoutAccount = pendingWithoutAccount(data);
     const cardsToShow = cards
       .filter((card) => !card.isArchived || records.some((r) => r.cardID === card.id))
       .sort((a, b) => a.sortOrder - b.sortOrder);
 
-    const summaryRow = (title, text, className = '') => h('div', { class: 'row' },
-      h('div', { class: 'amount-row grow' },
-        h('span', { class: `name ${className}`.trim(), text: title }),
-        h('span', { class: `amount ${className}`.trim(), text })));
-
     const open = async (record) => {
-      if (await openWithdrawalSheet({ record, cards, assets, categories })) refresh();
+      if (await openWithdrawalSheet({ record, cards, categories })) refresh();
     };
 
     const recordRow = (record, card) => {
@@ -66,11 +49,10 @@ export function cardPaymentsRoute(back = '#home') {
         .sort((a, b) => scheduledPaymentDate(a, card) - scheduledPaymentDate(b, card));
       const done = own.filter((r) => r.withdrawnAt)
         .sort((a, b) => toDate(b.withdrawnAt) - toDate(a.withdrawnAt));
-      const account = assets.find((a) => a.id === card.bankAssetID && canBeCardAccount(a.kind));
       return [
         h('div', { class: 'section-head' },
           h('span', { class: 'block', text: card.isArchived ? `${card.name}（削除済み）` : card.name }),
-          h('span', { class: 'block rule', text: `${cardRuleText(card)}・${account ? `${account.name}から引き落とし` : '引き落とし口座なし'}` })),
+          h('span', { class: 'block rule', text: cardRuleText(card) })),
         h('div', { class: 'group' },
           own.length === 0 ? h('p', { class: 'empty', text: 'まだ記録がありません。' }) : null,
           pending.length > 0
@@ -89,28 +71,8 @@ export function cardPaymentsRoute(back = '#home') {
       h('div', { class: 'group' },
         h('div', { class: 'hero' },
           h('div', { class: 'label', text: '引き落とし待ちの合計' }),
-          amountText(pendingAmount(moneyRecords) + transferPending(items), { color: 'expense' }))),
-      h('p', { class: 'section-note', text: 'カードで買ったお金は、買った日の月の支出に入っています。引き落とされたときに、もう一度支出に入ることはありません。定期の引き落とし（NISAの積立など）は、支出には入りません。' }),
-
-      summaries.map((s) => [
-        h('div', { class: 'section-head' }, h('span', { class: 'block', text: s.name })),
-        h('div', { class: 'group' },
-          summaryRow('通帳残高', s.balance === null ? '未記録' : yen(s.balance), s.balance === null ? 'c-muted' : ''),
-          s.pending > 0 || s.transferPending === 0 ? summaryRow('カードの引き落とし待ち', minusYen(s.pending), 'c-expense') : null,
-          s.transferPending > 0 ? summaryRow('定期の引き落とし待ち', minusYen(s.transferPending), 'c-expense') : null,
-          summaryRow('使える残高', s.usable === null ? '未記録' : yen(s.usable), 'bold')),
-        h('p', { class: 'section-note', text: s.balance === null
-          ? '通帳残高がまだ記録されていません。「貯める」タブの「資産」で記録してください。'
-          : '使える残高 ＝ 通帳残高 − 引き落とし待ち（カード・定期）' }),
-      ]),
-
-      withoutAccount > 0
-        ? [
-          h('div', { class: 'section-head' }, h('span', { class: 'block', text: '引き落とし口座を決めていないカード' })),
-          h('div', { class: 'group' }, summaryRow('引き落とし待ち', minusYen(withoutAccount), 'c-expense')),
-          h('p', { class: 'section-note', text: '「設定」タブの「カード管理」で、カードごとに引き落とし口座を選べます。' }),
-        ]
-        : null,
+          amountText(pendingAmount(moneyRecords), { color: 'expense' }))),
+      h('p', { class: 'section-note', text: 'カードで買ったお金は、買った日の月の支出に入っています。引き落とされたときに、もう一度支出に入ることはありません。' }),
 
       cardsToShow.length === 0
         ? h('div', { class: 'group mt' },
@@ -121,20 +83,19 @@ export function cardPaymentsRoute(back = '#home') {
   }
 
   refresh();
-  return { title: '引き落とし待ち・使える残高', back, view: container };
+  return { title: 'カードの引き落とし', back, view: container };
 }
 
 // お昼12時の日付の文字（時刻のずれで前の日や次の日にならないように）
 const noonText = (inputValue) => isoDate(dateFromInput(inputValue));
 
 // 買い物1件の「引き落とし予定日」と「引き落とし済み」。変えたら true を返します。
-function openWithdrawalSheet({ record, cards, assets, categories }) {
+function openWithdrawalSheet({ record, cards, categories }) {
   const card = cards.find((c) => c.id === record.cardID);
   return openSheet('カードの引き落とし', (body, close) => {
     const isWithdrawn = Boolean(record.withdrawnAt);
     const ruleDate = card ? paymentDate(record.date, card) : null;
     const scheduled = card ? scheduledPaymentDate(record, card) : toDate(record.date);
-    const account = card ? assets.find((a) => a.id === card.bankAssetID && canBeCardAccount(a.kind)) : null;
     const today = new Date();
 
     const infoRow = (title, value) => h('div', { class: 'row' },
@@ -182,7 +143,7 @@ function openWithdrawalSheet({ record, cards, assets, categories }) {
           onclick: async () => {
             const ok = await showAlert({
               title: '引き落とし済みを取り消しますか？',
-              message: 'この買い物は「引き落とし待ち」にもどります。口座の残高からも引かなくなります。',
+              message: 'この買い物は「引き落とし待ち」にもどります。',
               buttons: [{ label: 'キャンセル', value: false }, { label: '取り消す', value: true, style: 'danger' }],
             });
             if (!ok) return;
@@ -236,9 +197,7 @@ function openWithdrawalSheet({ record, cards, assets, categories }) {
           save({ ...withSchedule(), withdrawnAt: noonText(withdrawnInput.value) });
         },
       }),
-      h('p', { class: 'section-note', text: account
-        ? `通帳で引き落としを確かめてから押してください。「${account.name}」の残高から、この金額を自動で引きます。`
-        : '通帳で引き落としを確かめてから押してください。このカードは引き落とし口座を決めていないので、口座の残高は変わりません。' }),
+      h('p', { class: 'section-note', text: '通帳で引き落としを確かめてから押してください。' }),
     );
     updateLive();
   }, { autofocus: false }).then((result) => result === true);

@@ -413,7 +413,7 @@ function buildForm(body, close, { record, defaultDate, categories, cards }) {
     const ok = await showAlert({
       title: 'この記録を削除しますか？',
       message: record.withdrawnAt
-        ? '削除した記録は元にもどせません。この買い物は引き落とし済みです。削除すると、口座の残高の計算からも外れます。'
+        ? '削除した記録は元にもどせません。この買い物は引き落とし済みです。'
         : '削除した記録は元にもどせません。',
       buttons: [{ label: 'キャンセル', value: false }, { label: '削除', value: true, style: 'danger' }],
     });

@@ -10,6 +10,8 @@ export const APP_IDENTIFIER = 'MoneyBook';
 // 2：資産（assets・assetRecords）と、カードの引き落とし管理を追加
 //    （1のファイルには、これらが入っていないので「なし」として読みます）
 // 3：定期の引き落とし（recurringTransfers・transferRecords）を追加
+// ※ 資産と定期の引き落としは、安全のためにやめました。形式の番号は3のまま、これらは書き出さず、
+//    前のファイルに入っていても読み込みません（カードの引き落とし口座 bankAssetID も同じです）。
 export const CURRENT_FORMAT_VERSION = 3;
 export const APP_VERSION = '1.0';
 
@@ -53,15 +55,10 @@ export function makeBackup(data, now = new Date()) {
       id: uuidOrNull(c.id), name: c.name, kind: c.kind, sortOrder: c.sortOrder,
       isArchived: Boolean(c.isArchived), createdAt: dateText(c.createdAt),
     })),
-    cards: data.cards.map((c) => {
-      const item = {
-        id: uuidOrNull(c.id), name: c.name, closingDay: c.closingDay, paymentMonthOffset: c.paymentMonthOffset,
-        paymentDay: c.paymentDay, sortOrder: c.sortOrder, isArchived: Boolean(c.isArchived), createdAt: dateText(c.createdAt),
-      };
-      // 引き落とし口座を決めたカードにだけ付けます（iPhone版も、ないときは書きません）
-      if (c.bankAssetID) item.bankAssetID = uuidOrNull(c.bankAssetID);
-      return item;
-    }),
+    cards: data.cards.map((c) => ({
+      id: uuidOrNull(c.id), name: c.name, closingDay: c.closingDay, paymentMonthOffset: c.paymentMonthOffset,
+      paymentDay: c.paymentDay, sortOrder: c.sortOrder, isArchived: Boolean(c.isArchived), createdAt: dateText(c.createdAt),
+    })),
     moneyRecords: data.moneyRecords.map((r) => withPayment(r, {
       id: uuidOrNull(r.id),
       date: dateText(r.date),
@@ -103,31 +100,7 @@ export function makeBackup(data, now = new Date()) {
       if (a.confirmedAt) item.confirmedAt = dateText(a.confirmedAt);
       return item;
     }),
-    assets: (data.assets || []).map((a) => ({
-      id: uuidOrNull(a.id), name: a.name, kind: a.kind, sortOrder: a.sortOrder, createdAt: dateText(a.createdAt),
-    })),
-    assetRecords: (data.assetRecords || []).map((r) => ({
-      id: uuidOrNull(r.id), assetID: uuidOrNull(r.assetID), date: dateText(r.date), amount: r.amount,
-      memo: r.memo || '', createdAt: dateText(r.createdAt), updatedAt: dateText(r.updatedAt),
-    })),
-    recurringTransfers: (data.recurringTransfers || []).map((t) => withOptional({
-      id: uuidOrNull(t.id), name: t.name, amount: t.amount, intervalMonths: t.intervalMonths,
-      firstDate: dateText(t.firstDate), sortOrder: t.sortOrder, isArchived: Boolean(t.isArchived), createdAt: dateText(t.createdAt),
-    }, { bankAssetID: uuidOrNull(t.bankAssetID), targetAssetID: uuidOrNull(t.targetAssetID) })),
-    transferRecords: (data.transferRecords || []).map((r) => withOptional({
-      id: uuidOrNull(r.id), name: r.name, amount: r.amount, scheduledDate: dateText(r.scheduledDate),
-      isSkipped: Boolean(r.isSkipped), memo: r.memo || '', createdAt: dateText(r.createdAt), updatedAt: dateText(r.updatedAt),
-    }, {
-      recurringID: uuidOrNull(r.recurringID), bankAssetID: uuidOrNull(r.bankAssetID), targetAssetID: uuidOrNull(r.targetAssetID),
-      occurrenceDate: r.occurrenceDate ? dateText(r.occurrenceDate) : null, withdrawnAt: r.withdrawnAt ? dateText(r.withdrawnAt) : null,
-    })),
   };
-}
-
-// 値があるものだけ付けます（iPhone版も、ないときは書きません）
-function withOptional(item, optional) {
-  for (const [key, value] of Object.entries(optional)) if (value !== null && value !== undefined) item[key] = value;
-  return item;
 }
 
 // 引き落とし予定日を変えた記録・引き落とし済みの記録にだけ、その日付を付けます
@@ -157,8 +130,7 @@ export function backupFileName(now = new Date()) {
 
 // 記録の件数（確認メッセージに出します）
 export function recordCount(backup) {
-  return backup.moneyRecords.length + backup.savingRecords.length + backup.piggyBankRecords.length
-    + (backup.assetRecords || []).length + (backup.transferRecords || []).length;
+  return backup.moneyRecords.length + backup.savingRecords.length + backup.piggyBankRecords.length;
 }
 
 // ---------- 読み込み ----------
@@ -169,7 +141,6 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 // iPhone版が読める日付の書き方（例：2026-12-21T03:00:00Z、2026-12-21T12:00:00+09:00）
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:?\d{2})$/;
 
-const ASSET_KINDS = ['ordinaryDeposit', 'timeDeposit', 'nisa', 'stock', 'fund', 'cash', 'other'];
 // 値があるときだけ項目を付けます
 const optionalField = (name, value) => (value === null ? {} : { [name]: value });
 
@@ -228,7 +199,6 @@ export function decodeBackup(text) {
       id: needUUID(c.id), name: needString(c.name), closingDay: needInt(c.closingDay),
       paymentMonthOffset: needInt(c.paymentMonthOffset), paymentDay: needInt(c.paymentDay),
       sortOrder: needInt(c.sortOrder), isArchived: needBool(c.isArchived), createdAt: needDate(c.createdAt),
-      ...optionalField('bankAssetID', optionalUUID(c.bankAssetID)),
     })),
 
     moneyRecords: eachItem(file.moneyRecords, (r) => ({
@@ -285,43 +255,10 @@ export function decodeBackup(text) {
       return item;
     }),
 
-    // 形式2で追加（形式1のファイルには入っていないので「なし」にします）
-    // iPhone版と同じく、知らない種類の資産は「その他の資産」にします
-    assets: file.assets === undefined || file.assets === null ? [] : eachItem(file.assets, (a) => ({
-      id: needUUID(a.id), name: needString(a.name),
-      kind: ASSET_KINDS.includes(needString(a.kind)) ? a.kind : 'other',
-      sortOrder: needInt(a.sortOrder), createdAt: needDate(a.createdAt),
-    })),
-    assetRecords: file.assetRecords === undefined || file.assetRecords === null ? [] : eachItem(file.assetRecords, (r) => ({
-      id: needUUID(r.id), assetID: needUUID(r.assetID), date: needDate(r.date), amount: needInt(r.amount),
-      memo: needString(r.memo), createdAt: needDate(r.createdAt), updatedAt: needDate(r.updatedAt),
-    })),
-
-    // 形式3で追加
-    recurringTransfers: file.recurringTransfers === undefined || file.recurringTransfers === null ? [] : eachItem(file.recurringTransfers, (t) => ({
-      id: needUUID(t.id), name: needString(t.name), amount: needInt(t.amount),
-      ...optionalField('bankAssetID', optionalUUID(t.bankAssetID)),
-      ...optionalField('targetAssetID', optionalUUID(t.targetAssetID)),
-      intervalMonths: needInt(t.intervalMonths), firstDate: needDate(t.firstDate), sortOrder: needInt(t.sortOrder),
-      isArchived: needBool(t.isArchived), createdAt: needDate(t.createdAt),
-    })),
-    transferRecords: file.transferRecords === undefined || file.transferRecords === null ? [] : eachItem(file.transferRecords, (r) => ({
-      id: needUUID(r.id),
-      ...optionalField('recurringID', optionalUUID(r.recurringID)),
-      name: needString(r.name), amount: needInt(r.amount),
-      ...optionalField('bankAssetID', optionalUUID(r.bankAssetID)),
-      ...optionalField('targetAssetID', optionalUUID(r.targetAssetID)),
-      ...optionalField('occurrenceDate', optionalDate(r.occurrenceDate)),
-      scheduledDate: needDate(r.scheduledDate),
-      ...optionalField('withdrawnAt', optionalDate(r.withdrawnAt)),
-      isSkipped: needBool(r.isSkipped), memo: needString(r.memo),
-      createdAt: needDate(r.createdAt), updatedAt: needDate(r.updatedAt),
-    })),
   };
 
   // 同じ番号が2つあると、どちらかが消えてしまうので、読み込みません
-  for (const name of ['categories', 'cards', 'moneyRecords', 'savingRecords', 'piggyBankRecords', 'allocations',
-    'assets', 'assetRecords', 'recurringTransfers', 'transferRecords']) {
+  for (const name of ['categories', 'cards', 'moneyRecords', 'savingRecords', 'piggyBankRecords', 'allocations']) {
     const ids = new Set(data[name].map((x) => x.id));
     if (ids.size !== data[name].length) fail();
   }

@@ -5,6 +5,7 @@
 
 import { h, icon, showAlert, setChildren } from './dom.js';
 import { openDatabase, getSettings, requestPersistentStorage } from './db.js';
+import { removeOldAssetData } from './autobackup.js';
 import { renderSetup } from './views/setup.js';
 import { renderComingSoon } from './views/comingsoon.js';
 import { settingsRoute } from './views/settings.js';
@@ -111,6 +112,9 @@ async function start() {
 
   // データを勝手に消されにくくします（使えないブラウザでは何もしません）
   requestPersistentStorage();
+
+  // やめた資産のデータが、前の版の自動バックアップに残っていれば消します
+  removeOldAssetData().catch((error) => console.error(error));
 
   // インターネットがつながっていないときも開けるようにします（https か、このパソコンの中で開いたときだけ）
   const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);

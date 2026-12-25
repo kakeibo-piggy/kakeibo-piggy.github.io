@@ -58,3 +58,32 @@ export async function saveAutomaticBackup(text, now = new Date()) {
     await run('readwrite', (store) => { for (const b of old) store.delete(b.id); });
   }
 }
+
+// 前の版の自動バックアップに入っている、資産と定期の引き落とし（やめたもの）を消します。
+// カードの引き落とし口座（bankAssetID）も消します。ほかの記録は、そのまま残します。
+// 何度呼んでも同じです（消すものがなければ、何も書き換えません）。
+const REMOVED_KEYS = ['assets', 'assetRecords', 'recurringTransfers', 'transferRecords'];
+export function withoutRemovedData(text) {
+  let file;
+  try { file = JSON.parse(text); } catch { return text; }
+  if (!file || typeof file !== 'object') return text;
+  let changed = false;
+  for (const key of REMOVED_KEYS) {
+    if (key in file) { delete file[key]; changed = true; }
+  }
+  for (const card of Array.isArray(file.cards) ? file.cards : []) {
+    if (card && typeof card === 'object' && 'bankAssetID' in card) { delete card.bankAssetID; changed = true; }
+  }
+  return changed ? JSON.stringify(file, null, 2) : text;
+}
+
+export async function removeOldAssetData() {
+  if (!('indexedDB' in window)) return;
+  const all = await listAutomaticBackups();
+  const changed = all
+    .map((b) => ({ ...b, text: withoutRemovedData(b.text) }))
+    .filter((b, i) => b.text !== all[i].text);
+  if (changed.length > 0) {
+    await run('readwrite', (store) => { for (const b of changed) store.put(b); });
+  }
+}

@@ -3,7 +3,7 @@
 // ・ふだんは新しいファイルを取りに行き、取れなかったときだけ、しまっておいたファイルを使います
 // ・ファイルを足したり名前を変えたりしたときは、VERSION の数字を上げてください
 
-const VERSION = 'kakeibo-v16';
+const VERSION = 'kakeibo-v17';
 
 const FILES = [
   './',
@@ -18,9 +18,6 @@ const FILES = [
   'js/allocations.js',
   'js/app.js',
   'js/applock.js',
-  'js/assetchart.js',
-  'js/assetcalc.js',
-  'js/assets.js',
   'js/autobackup.js',
   'js/backup.js',
   'js/calculator.js',
@@ -37,10 +34,7 @@ const FILES = [
   'js/state.js',
   'js/textsize.js',
   'js/theme.js',
-  'js/transfers.js',
   'js/views/allocation.js',
-  'js/views/assetCharts.js',
-  'js/views/assets.js',
   'js/views/backup.js',
   'js/views/cardPayments.js',
   'js/views/cards.js',
@@ -57,7 +51,6 @@ const FILES = [
   'js/views/save.js',
   'js/views/savingEdit.js',
   'js/views/settings.js',
-  'js/views/transfers.js',
   'js/views/setup.js',
   'js/yearmonth.js',
 ];

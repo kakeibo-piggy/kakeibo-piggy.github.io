@@ -5,14 +5,16 @@
 // （日付は「2027-06-15T03:00:00Z」のような文字で保存します）
 //
 // 将来データの形を変えるときは DB_VERSION を上げて、
-// upgrade の中で古いデータを新しい形に直します。データは消しません。
+// upgrade の中で古いデータを新しい形に直します。
+// （バージョン4だけは、やめた資産のデータを安全のために消しています）
 
 const DB_NAME = 'kakeibo';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 // 記録を入れる入れ物の名前
-export const STORES = ['categories', 'cards', 'moneyRecords', 'savingRecords', 'piggyBankRecords', 'allocations',
-  'assets', 'assetRecords', 'recurringTransfers', 'transferRecords'];
+export const STORES = ['categories', 'cards', 'moneyRecords', 'savingRecords', 'piggyBankRecords', 'allocations'];
+// 前の版にあった資産と定期の引き落とし。安全のため、やめて、データも消しました（バージョン4）
+const REMOVED_STORES = ['assets', 'assetRecords', 'recurringTransfers', 'transferRecords'];
 const SETTINGS = 'settings';
 
 let dbPromise = null;
@@ -46,7 +48,26 @@ export function openDatabase() {
         db.createObjectStore('recurringTransfers', { keyPath: 'id' });
         db.createObjectStore('transferRecords', { keyPath: 'id' });
       }
-      // 将来：if (event.oldVersion < 4) { ... } のように足していきます
+      // バージョン4：資産と定期の引き落とし（バージョン2・3で足したもの）をやめて、入っていたデータを消します。
+      // カードに付けていた引き落とし口座（bankAssetID）も消します。ほかの記録はそのまま残ります。
+      if (event.oldVersion < 4) {
+        for (const name of REMOVED_STORES) {
+          if (db.objectStoreNames.contains(name)) db.deleteObjectStore(name);
+        }
+        if (event.oldVersion >= 1) {
+          const cards = request.transaction.objectStore('cards');
+          cards.openCursor().onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (!cursor) return;
+            if ('bankAssetID' in cursor.value) {
+              const { bankAssetID, ...rest } = cursor.value;
+              cursor.update(rest);
+            }
+            cursor.continue();
+          };
+        }
+      }
+      // 将来：if (event.oldVersion < 5) { ... } のように足していきます
     };
 
     request.onsuccess = () => {
