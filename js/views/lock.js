@@ -27,9 +27,18 @@ function pinInput(id, onInput) {
   return input;
 }
 
+// 待つ時間を「4分30秒」のような文字にします
+function waitText(ms) {
+  const seconds = Math.ceil(ms / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes === 0) return `${rest}秒`;
+  return rest === 0 ? `${minutes}分` : `${minutes}分${rest}秒`;
+}
+
 function failText(result) {
-  if (result.wait > 0) return `5回まちがえました。${Math.ceil(result.wait / 1000)}秒たってから、もう一度入れてください。`;
-  return `暗証番号がちがいます。あと${result.left}回まちがえると、30秒待つことになります。`;
+  if (result.wait > 0) return `5回まちがえました。あと${waitText(result.wait)}たってから、もう一度入れてください。`;
+  return `暗証番号がちがいます。あと${result.left}回まちがえると、5分待つことになります。`;
 }
 
 // ---------- 鍵がかかっているときの画面 ----------

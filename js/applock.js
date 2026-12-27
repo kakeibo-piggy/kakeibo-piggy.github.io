@@ -1,7 +1,7 @@
 // アプリの鍵（「設定」→「アプリの鍵」で暗証番号を決めます）
 // ・開くときと、5分以上ほかの画面に移ってから戻ったときに、暗証番号を聞きます。
 // ・暗証番号は、そのままの形では保存しません。元にもどせない形（ハッシュ）に変えて、この端末のブラウザの中だけに保存します。
-// ・5回まちがえると、30秒待たないと次の番号を入れられません。
+// ・5回まちがえると、5分待たないと次の番号を入れられません。
 // ・鍵の設定はこの端末だけのもので、バックアップには入れません。
 // 注意：データそのものを暗号にするわけではありません（開いても見られないようにする鍵です）。
 
@@ -12,7 +12,7 @@ export const MIN_DIGITS = 4;
 export const MAX_DIGITS = 8;
 export const LOCK_AFTER_MS = 5 * 60 * 1000;   // 5分
 const MAX_TRIES = 5;
-const WAIT_MS = 30 * 1000;                    // 30秒
+const WAIT_MS = 5 * 60 * 1000;                // 5分
 
 function read(key) {
   try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; }
