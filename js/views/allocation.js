@@ -32,7 +32,8 @@ export async function openAllocation(yearMonth) {
   let data = await loadData();
   // 入力した金額（文字）
   let carryOverText = '';
-  let piggyBankText = '';
+  let piggyBankText = '';    // 貯金箱Aに入れる金額
+  let piggyBankBText = '';   // 貯金箱Bに入れる金額
 
   // 前に入力したことがあれば、その金額を入れておきます
   const fillFromSaved = () => {
@@ -40,6 +41,7 @@ export async function openAllocation(yearMonth) {
     if (existing && !existing.isConfirmed) {
       carryOverText = existing.carryOverAmount > 0 ? String(existing.carryOverAmount) : '';
       piggyBankText = existing.piggyBankAmount > 0 ? String(existing.piggyBankAmount) : '';
+      piggyBankBText = existing.piggyBankAmountB > 0 ? String(existing.piggyBankAmountB) : '';
     }
   };
   fillFromSaved();
@@ -70,7 +72,7 @@ export async function openAllocation(yearMonth) {
 
       // まだ振り分けていない金額と、確定ボタンを入力に合わせて直します
       const update = () => {
-        const unallocated = summary.surplus - parseYen(carryOverText) - parseYen(piggyBankText);
+        const unallocated = summary.surplus - parseYen(carryOverText) - parseYen(piggyBankText) - parseYen(piggyBankBText);
         setChildren(remainderValue, amountRow('まだ振り分けていない金額', unallocated, { bold: true }));
         remainderNote.textContent = unallocated < 0
           ? '余った金額を超えています。金額を減らしてください。'
@@ -81,6 +83,9 @@ export async function openAllocation(yearMonth) {
 
       const carryField = amountInput('carry-over', carryOverText, (text) => { carryOverText = text; update(); }, { big: true });
       const piggyField = amountInput('piggy-bank', piggyBankText, (text) => { piggyBankText = text; update(); }, { big: true, note: false });
+      const piggyBField = amountInput('piggy-bank-b', piggyBankBText, (text) => { piggyBankBText = text; update(); }, { big: true, note: false });
+      // 入力欄を空にします（「全額を…」を押したときに、ほかの欄を空にするため）
+      const clear = (field) => { field.querySelector('input').value = ''; };
       const setAll = (field, apply) => {
         apply(String(summary.surplus));
         field.querySelector('input').value = String(summary.surplus);
@@ -90,9 +95,10 @@ export async function openAllocation(yearMonth) {
       const confirm = async () => {
         const carryOver = parseYen(carryOverText);
         const piggyBank = parseYen(piggyBankText);
-        if (!(summary.surplus > 0 && summary.surplus - carryOver - piggyBank >= 0)) return;
+        const piggyBankB = parseYen(piggyBankBText);
+        if (!(summary.surplus > 0 && summary.surplus - carryOver - piggyBank - piggyBankB >= 0)) return;
         confirmButton.disabled = true;
-        await confirmAllocation(yearMonth, data.allocations, carryOver, piggyBank);
+        await confirmAllocation(yearMonth, data.allocations, carryOver, piggyBank, piggyBankB);
         close(true);
       };
 
@@ -103,14 +109,27 @@ export async function openAllocation(yearMonth) {
           h('div', { class: 'row' }, h('div', { class: 'grow' }, carryField)),
           h('button', {
             type: 'button', class: 'row link-row', text: '全額を翌月へ繰り越す',
-            onclick: () => setAll(carryField, (t) => { carryOverText = t; piggyBankText = ''; piggyField.querySelector('input').value = ''; }),
+            onclick: () => setAll(carryField, (t) => {
+              carryOverText = t; piggyBankText = ''; piggyBankBText = ''; clear(piggyField); clear(piggyBField);
+            }),
           })),
-        h('h2', { class: 'section-title', text: '貯金箱に入れる金額' }),
+        h('h2', { class: 'section-title', text: '貯金箱Aに入れる金額' }),
         h('div', { class: 'group' },
           h('div', { class: 'row' }, h('div', { class: 'grow' }, piggyField)),
           h('button', {
-            type: 'button', class: 'row link-row', text: '全額を貯金箱に入れる',
-            onclick: () => setAll(piggyField, (t) => { piggyBankText = t; carryOverText = ''; carryField.querySelector('input').value = ''; }),
+            type: 'button', class: 'row link-row', text: '全額を貯金箱Aに入れる',
+            onclick: () => setAll(piggyField, (t) => {
+              piggyBankText = t; carryOverText = ''; piggyBankBText = ''; clear(carryField); clear(piggyBField);
+            }),
+          })),
+        h('h2', { class: 'section-title', text: '貯金箱Bに入れる金額' }),
+        h('div', { class: 'group' },
+          h('div', { class: 'row' }, h('div', { class: 'grow' }, piggyBField)),
+          h('button', {
+            type: 'button', class: 'row link-row', text: '全額を貯金箱Bに入れる',
+            onclick: () => setAll(piggyBField, (t) => {
+              piggyBankBText = t; carryOverText = ''; piggyBankText = ''; clear(carryField); clear(piggyField);
+            }),
           })),
         h('div', { class: 'group mt' }, remainderValue),
         remainderNote,
@@ -123,7 +142,8 @@ export async function openAllocation(yearMonth) {
       h('h2', { class: 'section-title', text: '確定済み' }),
       h('div', { class: 'group' },
         amountRow('翌月への繰越金額', summary.allocatedCarryOver, { color: 'income' }),
-        amountRow('貯金箱に入れた金額', summary.allocatedPiggyBank, { color: 'piggy' }),
+        amountRow('貯金箱Aに入れた金額', allocationFor(yearMonth, data.allocations)?.piggyBankAmount || 0, { color: 'piggy' }),
+        amountRow('貯金箱Bに入れた金額', allocationFor(yearMonth, data.allocations)?.piggyBankAmountB || 0, { color: 'piggy' }),
         amountRow('振り分けなかった金額', summary.remaining)),
       summary.isOverAllocated
         ? h('p', { class: 'section-note error-text', text: '振り分けた後で記録が変わり、余った金額を超えています。確定を取り消して、やり直してください。' })

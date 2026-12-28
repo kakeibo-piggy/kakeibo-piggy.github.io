@@ -10,9 +10,11 @@ export const APP_IDENTIFIER = 'MoneyBook';
 // 2：資産（assets・assetRecords）と、カードの引き落とし管理を追加
 //    （1のファイルには、これらが入っていないので「なし」として読みます）
 // 3：定期の引き落とし（recurringTransfers・transferRecords）を追加
-// ※ 資産と定期の引き落としは、安全のためにやめました。形式の番号は3のまま、これらは書き出さず、
+// 4：貯金箱をAとBの2つにしました（貯金箱の記録の box・isManual、振り分けの piggyBankAmountB を追加）
+//    （3までのファイルには入っていないので、みんな「貯金箱A」「手入力ではない」「Bは0円」として読みます）
+// ※ 資産と定期の引き落としは、安全のためにやめました。これらは書き出さず、
 //    前のファイルに入っていても読み込みません（カードの引き落とし口座 bankAssetID も同じです）。
-export const CURRENT_FORMAT_VERSION = 3;
+export const CURRENT_FORMAT_VERSION = 4;
 export const APP_VERSION = '1.0';
 
 // 読み込めなかったときの理由（iPhone版と同じ文です）
@@ -89,12 +91,15 @@ export function makeBackup(data, now = new Date()) {
       // 振り分けで入れた記録にだけ付けます（iPhone版も、ないときは書きません）
       if (Number.isInteger(r.allocationYear)) item.allocationYear = r.allocationYear;
       if (Number.isInteger(r.allocationMonth)) item.allocationMonth = r.allocationMonth;
+      item.box = r.box === 'B' ? 'B' : 'A';
+      item.isManual = r.isManual === true;
       return item;
     }),
     allocations: data.allocations.map((a) => {
       const item = {
         id: uuidOrNull(a.id), year: a.year, month: a.month, carryOverAmount: a.carryOverAmount,
-        piggyBankAmount: a.piggyBankAmount, isConfirmed: Boolean(a.isConfirmed),
+        piggyBankAmount: a.piggyBankAmount, piggyBankAmountB: a.piggyBankAmountB || 0,
+        isConfirmed: Boolean(a.isConfirmed),
         createdAt: dateText(a.createdAt), updatedAt: dateText(a.updatedAt),
       };
       if (a.confirmedAt) item.confirmedAt = dateText(a.confirmedAt);
@@ -241,6 +246,9 @@ export function decodeBackup(text) {
       const month = optionalInt(r.allocationMonth);
       if (year !== null) item.allocationYear = year;
       if (month !== null) item.allocationMonth = month;
+      // 形式4で追加（ないときは、貯金箱A・手入力ではない）
+      item.box = r.box === 'B' ? 'B' : 'A';
+      item.isManual = r.isManual === true;
       return item;
     }),
 
@@ -248,6 +256,8 @@ export function decodeBackup(text) {
       const item = {
         id: needUUID(a.id), year: needInt(a.year), month: needInt(a.month),
         carryOverAmount: needInt(a.carryOverAmount), piggyBankAmount: needInt(a.piggyBankAmount),
+        // 形式4で追加（ないときは 0 円）
+        piggyBankAmountB: Math.max(optionalInt(a.piggyBankAmountB) ?? 0, 0),
         isConfirmed: needBool(a.isConfirmed),
         createdAt: needDate(a.createdAt), updatedAt: needDate(a.updatedAt),
       };

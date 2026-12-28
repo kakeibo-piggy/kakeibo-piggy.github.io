@@ -277,7 +277,7 @@ function renderYear(onSelectMonth) {
       h('div', { class: 'group' },
         amountRow('積立から取り出した合計', summary.savingWithdrawal, { dotColor: 'saving', color: 'saving' }),
         amountRow('貯金箱に入れた合計', summary.piggyBankDeposit, { dotColor: 'piggy', color: 'piggy' }),
-        amountRow('貯金箱から取り出した合計', summary.piggyBankWithdrawal, { dotColor: 'piggy', color: 'piggy' }),
+        amountRow('貯金箱から取り出した合計', summary.piggyBankWithdrawalAll, { dotColor: 'piggy', color: 'piggy' }),
         amountRow('年末の積立残高', summary.savingBalanceAtEnd, { dotColor: 'saving', color: 'saving' }),
         amountRow('年末の貯金箱の残高', summary.piggyBankBalanceAtEnd, { dotColor: 'piggy', color: 'piggy' }),
         amountRow('年末の貯金の合計（積立＋貯金箱）', summary.totalSavingsAtEnd, { bold: true })),

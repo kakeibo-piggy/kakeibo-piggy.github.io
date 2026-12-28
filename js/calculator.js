@@ -78,27 +78,46 @@ export function savingBalanceSeries(records, year, settings, through, categoryID
 
 // ---------- 貯金箱 ----------
 
+// 貯金箱は「A」と「B」の2つです。box が書かれていない前の記録は、みんな「A」です。
+export const PIGGY_BOXES = ['A', 'B'];
+export function piggyBoxOf(record) {
+  return record.box === 'B' ? 'B' : 'A';
+}
+export function piggyBoxName(box) {
+  return `貯金箱${box}`;
+}
+// 手入力（収支とは別）の記録か
+export function isManualPiggy(record) {
+  return record.isManual === true;
+}
+const inBox = (records, box) => (box ? records.filter((r) => piggyBoxOf(r) === box) : records);
+
 // 貯金箱の残高（until を指定すると、その日時より前の記録だけで計算します）
-export function piggyBankBalance(records, until = null) {
-  return records.reduce((total, record) => {
+// box を指定するとその貯金箱だけ、指定しないとAとBの合計です。手入力の記録も入ります。
+export function piggyBankBalance(records, until = null, box = null) {
+  return inBox(records, box).reduce((total, record) => {
     if (until && toDate(record.date) >= until) return total;
     return total + signedAmount(record);
   }, 0);
 }
 
-export function piggyBankDeposits(records, yearMonth) {
-  return flowTotal(records, 'deposit', yearMonth);
+// その月に入れた合計（振り分けと手入力の両方）
+export function piggyBankDeposits(records, yearMonth, box = null) {
+  return flowTotal(inBox(records, box), 'deposit', yearMonth);
 }
 
-export function piggyBankWithdrawals(records, yearMonth) {
-  return flowTotal(records, 'withdrawal', yearMonth);
+// その月に取り出した合計
+// includesManual が false のときは、手入力（収支とは別）の取り出しを入れません（使えるお金の計算で使います）
+export function piggyBankWithdrawals(records, yearMonth, { box = null, includesManual = true } = {}) {
+  const list = inBox(records, box).filter((r) => includesManual || !isManualPiggy(r));
+  return flowTotal(list, 'withdrawal', yearMonth);
 }
 
 // その年の、毎月末の貯金箱の残高（折れ線グラフ用）。through より先の月は出しません。
-export function piggyBankBalanceSeries(records, year, settings, through) {
+export function piggyBankBalanceSeries(records, year, settings, through, box = null) {
   return countedMonths(year, settings)
     .filter((ym) => ym.id <= through.id)
-    .map((ym) => ({ x: ym.month, value: piggyBankBalance(records, ym.next.firstDay) }));
+    .map((ym) => ({ x: ym.month, value: piggyBankBalance(records, ym.next.firstDay, box) }));
 }
 
 // ---------- 金額の短い表示 ----------
@@ -366,7 +385,8 @@ export function monthSummary(yearMonth, settings, data) {
     summary.carryIn = confirmedCarryOver(previous, data.allocations);
   }
 
-  summary.piggyBankWithdrawal = piggyBankWithdrawals(data.piggyBankRecords, yearMonth);
+  // 手入力（収支とは別）の取り出しは、使えるお金に入れません
+  summary.piggyBankWithdrawal = piggyBankWithdrawals(data.piggyBankRecords, yearMonth, { includesManual: false });
   summary.savingWithdrawal = savingWithdrawals(data.savingRecords, yearMonth);
   summary.savingDeposit = savingDeposits(data.savingRecords, yearMonth);
 
@@ -374,7 +394,7 @@ export function monthSummary(yearMonth, settings, data) {
   if (allocation && allocation.isConfirmed) {
     summary.isConfirmed = true;
     summary.allocatedCarryOver = allocation.carryOverAmount;
-    summary.allocatedPiggyBank = allocation.piggyBankAmount;
+    summary.allocatedPiggyBank = allocation.piggyBankAmount + (allocation.piggyBankAmountB || 0);
   }
   return summary;
 }
@@ -395,6 +415,8 @@ export function yearSummary(year, settings, data) {
     savingWithdrawal: sum('savingWithdrawal'),
     piggyBankWithdrawal: sum('piggyBankWithdrawal'),
     piggyBankDeposit: countedMonths(year, settings).reduce((t, ym) => t + piggyBankDeposits(data.piggyBankRecords, ym), 0),
+    // 貯金箱から取り出した合計（AとB、手入力も入れます）
+    piggyBankWithdrawalAll: countedMonths(year, settings).reduce((t, ym) => t + piggyBankWithdrawals(data.piggyBankRecords, ym), 0),
     savingBalanceAtEnd: savingBalance(data.savingRecords, { until: endOfYear }),
     piggyBankBalanceAtEnd: piggyBankBalance(data.piggyBankRecords, endOfYear),
   };

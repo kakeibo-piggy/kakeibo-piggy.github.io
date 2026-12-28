@@ -1284,3 +1284,7 @@ dialog.lock-screen::backdrop { background: var(--bg); }
 html[data-text-size="small"]  { font-size: 15px; }
 html[data-text-size="medium"] { font-size: 17px; }
 html[data-text-size="large"]  { font-size: 21px; }
+
+/* ---------- 貯金箱A・Bの切り替え ---------- */
+.piggy-box-switch { margin-bottom: 1rem; }
+.piggy-box-switch .segmented button { white-space: nowrap; }

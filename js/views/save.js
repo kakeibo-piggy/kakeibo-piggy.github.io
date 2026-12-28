@@ -22,7 +22,7 @@ const detailYears = new Map();
 export function saveRoute(path) {
   if (path[0] === 'piggy-history') {
     section = 'piggy';
-    return piggyHistoryRoute();
+    return piggyHistoryRoute(path[1]);
   }
   if (path[0] === 'saving' && path[1]) {
     return savingCategoryRoute(path[1]);
