@@ -98,7 +98,7 @@ export function renderPiggyBank() {
       if (record && record.flow === 'deposit') {
         await showAlert({
           title: '振り分けから入れた記録です',
-          message: 'この記録は、余ったお金の振り分けで貯金箱に入れたものです。取り消すときは、ホームで、その月の「振り分けを見る・取り消す」から行ってください。',
+          message: 'この記録は、余ったお金の振り分けで貯金箱に入れたものです。取り消すときは、ホームで、その月の「振り分けた金額を見る（やり直しもできます）」から行ってください。',
         });
         return;
       }

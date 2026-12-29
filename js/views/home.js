@@ -170,7 +170,7 @@ function renderMonth() {
         amountRow('残りの使えるお金', summary.remaining, { bold: true, signColored: true }),
         h('button', {
           type: 'button', class: 'row row-button',
-          text: summary.isConfirmed ? '振り分けを見る・取り消す' : '余ったお金を振り分ける',
+          text: summary.isConfirmed ? '振り分けた金額を見る（やり直しもできます）' : '余ったお金を振り分ける',
           onclick: openSheet,
         })),
 
