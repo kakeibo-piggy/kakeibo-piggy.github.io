@@ -73,13 +73,14 @@ function summaryRow(title, amount, dotColor, textColor) {
 // 積立の記録の1行
 export function savingRow(record, name, { showsYear = false, onClick }) {
   const isDeposit = record.flow === 'deposit';
-  const dateText = showsYear ? fullDayTitle(record.date) : dayTitle(record.date);
+  const dateText = (showsYear || record.isOpening) ? fullDayTitle(record.date) : dayTitle(record.date);
   return h('button', { type: 'button', class: 'row', onclick: onClick },
     h('span', { class: 'record-row grow' },
       h('span', { class: `flow-icon ${isDeposit ? 'deposit-saving' : 'withdrawal'}` },
         icon(isDeposit ? 'down' : 'up', isDeposit ? '積み立て' : '取り出し')),
       h('span', { class: 'grow' },
         h('span', { class: 'title block', text: name }),
+        record.isOpening ? h('span', { class: 'opening-label block c-saving', text: '元々ある分' }) : null,
         h('span', { class: 'subtitle block', text: dateText + (record.memo ? `　${record.memo}` : '') })),
       amountText(record.amount, { color: isDeposit ? 'saving' : 'muted', prefix: isDeposit ? '+' : '−' })));
 }
@@ -97,7 +98,9 @@ function renderSavings() {
     const month = savingMonth;
 
     const cats = savingCategories(categories, records);
-    const monthRecords = records.filter((r) => month.contains(toDate(r.date))).sort(newestFirst);
+    // 使い始めた月より前の日付の「元々ある分」は、使い始めた月の一覧に出します
+    const monthRecords = records.filter((r) => month.contains(toDate(r.date))
+      || (month.id === start.id && r.isOpening && toDate(r.date) < start.firstDay)).sort(newestFirst);
     const defaultDate = month.contains(new Date()) ? new Date() : month.firstDay;
 
     const open = async (record, flow) => {

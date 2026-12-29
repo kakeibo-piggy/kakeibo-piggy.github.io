@@ -23,7 +23,11 @@ function buildForm(body, close, { record, flow, defaultDate, categories, records
     categoryID: record ? record.categoryID : null,
     amountText: record ? String(record.amount) : '',
     memo: record ? record.memo : '',
+    // 元々ある積立（家計簿を使う前からあった分）。月の計算には入れません
+    isOpening: record ? record.isOpening === true : false,
   };
+  // 元々ある積立として入れるか（積み立てるときだけ）
+  const opening = () => s.flow === 'deposit' && s.isOpening;
 
   const amount = () => Number(s.amountText || 0);
   // この記録を除いた、ほかの積立の記録
@@ -58,7 +62,8 @@ function buildForm(body, close, { record, flow, defaultDate, categories, records
   };
 
   const chosenDate = () => dateFromInput(s.date);
-  const isDateOK = () => { const d = chosenDate(); return d !== null && d >= start.firstDay; };
+  // 元々ある積立は、使い始めた月より前の日付でもかまいません
+  const isDateOK = () => { const d = chosenDate(); return d !== null && (opening() || d >= start.firstDay); };
   const canSave = () => s.categoryID !== null && categoryOptions().some((c) => c.id === s.categoryID)
     && amount() > 0 && isDateOK() && balanceProblem() === null;
 
@@ -81,7 +86,23 @@ function buildForm(body, close, { record, flow, defaultDate, categories, records
       rebuild();
     }));
 
-    const dateInput = h('input', { type: 'date', id: 'saving-date', class: 'field-input', value: s.date, min: dateInputValue(start.firstDay) });
+    if (s.flow === 'deposit') {
+      out.push(h('div', { class: 'form-group' },
+        h('p', { class: 'field-label', text: '積立の種類' }),
+        segmented('積立の種類', [{ value: 'normal', label: 'ふつうの積立' }, { value: 'opening', label: '元々ある積立' }],
+          s.isOpening ? 'opening' : 'normal', (value) => {
+            s.isOpening = value === 'opening';
+            rebuild();
+          }),
+        h('p', {
+          class: 'section-note',
+          text: s.isOpening
+            ? '家計簿を使う前から元々あった積立として入れます。積立の残高には足しますが、その月の積立や「残りの使えるお金」には入りません。使い始めた月より前の日付も選べます。'
+            : '家計簿を使う前から元々あった積立は、「元々ある積立」を選ぶと、その月の使えるお金を減らさずに入れられます。',
+        })));
+    }
+
+    const dateInput = h('input', { type: 'date', id: 'saving-date', class: 'field-input', value: s.date, min: opening() ? null : dateInputValue(start.firstDay) });
     dateInput.addEventListener('input', () => { s.date = dateInput.value; updateLive(); });
     live.dateError = h('p', { class: 'error-text', role: 'alert' });
     out.push(h('div', { class: 'form-group' },
@@ -119,7 +140,7 @@ function buildForm(body, close, { record, flow, defaultDate, categories, records
 
     const memo = h('textarea', {
       id: 'saving-memo', class: 'field-input', rows: 1, maxlength: 200,
-      placeholder: s.flow === 'deposit' ? '例：毎月の積立' : '例：旅行代に使う',
+      placeholder: opening() ? '例：使う前から貯めていた分' : s.flow === 'deposit' ? '例：毎月の積立' : '例：旅行代に使う',
     });
     memo.value = s.memo;
     memo.addEventListener('input', () => { s.memo = memo.value; });
@@ -136,7 +157,9 @@ function buildForm(body, close, { record, flow, defaultDate, categories, records
   }
 
   function updateLive() {
-    live.dateError.textContent = isDateOK() ? '' : `${start.displayName}（使い始めた月）より前の日付は選べません。`;
+    live.dateError.textContent = isDateOK() ? ''
+      : chosenDate() === null ? '日付を選んでください。'
+      : `${start.displayName}（使い始めた月）より前の日付は、「元々ある積立」のときだけ選べます。`;
     live.balanceNote.textContent = s.categoryID ? `このカテゴリーの残高：${yen(balanceWithoutThis(s.categoryID))}` : '';
     const problem = balanceProblem();
     live.problem.textContent = problem || '';
@@ -160,6 +183,7 @@ function buildForm(body, close, { record, flow, defaultDate, categories, records
         categoryID: s.categoryID,
         categoryName: category?.name ?? record?.categoryName ?? '',
         memo: s.memo,
+        isOpening: opening(),
       });
       close(true);
     } catch (error) {
