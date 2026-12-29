@@ -56,8 +56,9 @@ function flowTotal(records, flow, yearMonth) {
     .reduce((sum, r) => sum + r.amount, 0);
 }
 
+// 「元々ある積立」（isOpening）は、残高には足しますが、その月の積立には入れません
 export function savingDeposits(records, yearMonth) {
-  return flowTotal(records, 'deposit', yearMonth);
+  return flowTotal(records.filter((r) => !r.isOpening), 'deposit', yearMonth);
 }
 
 export function savingWithdrawals(records, yearMonth) {
@@ -454,7 +455,7 @@ export function moneyCategoryTotals(records, kind, months, categories) {
 
 // 積立のカテゴリー別の合計（積み立てた金額。多い順）
 export function savingCategoryTotals(records, months, categories) {
-  return groupByCategory(records.filter((r) => r.flow === 'deposit' && inMonths(r.date, months)), categories);
+  return groupByCategory(records.filter((r) => r.flow === 'deposit' && !r.isOpening && inMonths(r.date, months)), categories);
 }
 
 // 「96％」（合計の中の割合。四捨五入）

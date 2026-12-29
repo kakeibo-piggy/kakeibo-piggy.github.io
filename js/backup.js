@@ -14,7 +14,9 @@ export const APP_IDENTIFIER = 'MoneyBook';
 //    （3までのファイルには入っていないので、みんな「貯金箱A」「手入力ではない」「Bは0円」として読みます）
 // ※ 資産と定期の引き落としは、安全のためにやめました。これらは書き出さず、
 //    前のファイルに入っていても読み込みません（カードの引き落とし口座 bankAssetID も同じです）。
-export const CURRENT_FORMAT_VERSION = 4;
+// 5：積立の記録に isOpening（元々ある積立。月の計算に入れない）を追加
+//    （オンのときだけ書きます。4までのファイルには入っていないので「ふつうの積立」として読みます）
+export const CURRENT_FORMAT_VERSION = 5;
 export const APP_VERSION = '1.0';
 
 // 読み込めなかったときの理由（iPhone版と同じ文です）
@@ -78,11 +80,16 @@ export function makeBackup(data, now = new Date()) {
       createdAt: dateText(r.createdAt),
       updatedAt: dateText(r.updatedAt),
     })),
-    savingRecords: data.savingRecords.map((r) => ({
-      id: uuidOrNull(r.id), date: dateText(r.date), flow: r.flow, amount: r.amount,
-      categoryID: uuidOrNull(r.categoryID), categoryName: r.categoryName || '', memo: r.memo || '',
-      createdAt: dateText(r.createdAt), updatedAt: dateText(r.updatedAt),
-    })),
+    savingRecords: data.savingRecords.map((r) => {
+      const item = {
+        id: uuidOrNull(r.id), date: dateText(r.date), flow: r.flow, amount: r.amount,
+        categoryID: uuidOrNull(r.categoryID), categoryName: r.categoryName || '', memo: r.memo || '',
+        createdAt: dateText(r.createdAt), updatedAt: dateText(r.updatedAt),
+      };
+      // 元々ある積立のときだけ付けます（iPhone版も、ないときは書きません）
+      if (r.isOpening === true && r.flow === 'deposit') item.isOpening = true;
+      return item;
+    }),
     piggyBankRecords: data.piggyBankRecords.map((r) => {
       const item = {
         id: uuidOrNull(r.id), date: dateText(r.date), flow: r.flow, amount: r.amount, memo: r.memo || '',
@@ -233,6 +240,7 @@ export function decodeBackup(text) {
       amount: needInt(r.amount), categoryID: optionalUUID(r.categoryID),
       categoryName: needString(r.categoryName), memo: needString(r.memo),
       createdAt: needDate(r.createdAt), updatedAt: needDate(r.updatedAt),
+      ...(r.isOpening === true && needString(r.flow) !== 'withdrawal' ? { isOpening: true } : {}),
     })),
 
     piggyBankRecords: eachItem(file.piggyBankRecords, (r) => {
