@@ -495,6 +495,8 @@ a.row:active, button.row:active { background: var(--fill); }
 .row .icon-chevron { width: 1rem; height: 1rem; color: var(--text-3); }
 .row .title { font-size: 1.15rem; }
 .row .subtitle { font-size: 0.85rem; color: var(--text-2); }
+/* 積立の「元々ある分」（家計簿を使う前からあった積立） */
+.row .opening-label { font-size: 0.85rem; font-weight: 700; color: var(--saving-text); }
 
 .empty {
   padding: 1rem;
